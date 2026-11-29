@@ -32,5 +32,4 @@ step.
   and 0.6 keeps your CDEF's brightness (median L\* 54.2 vs 53.4).
 - **Do not write that gamma was matched to ICSP's outputs.**
 
-The comment in `cdef_paper/luminance_icsp.py` (lines 27–29) states the old claim. It should be reworded;
-that is a main-code change, so ask first.
+The comment in `cdef_paper/luminance_icsp.py` and `icsp_luminance.yaml` was reworded to match (2026-11-29).

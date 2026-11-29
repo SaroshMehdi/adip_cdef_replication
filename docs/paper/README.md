@@ -152,7 +152,6 @@ say how each module was removed. Do not present a Table IV reproduction; use our
 |---|---|---|
 | Visual comparison with other methods | user | Published scores are directly comparable (`results_reproduction.md`); only output images for a figure are missing |
 | Full text of WFAC, PBPE, Hu et al. 2024, VCU-Net, ICIP 2022 limits paper | user | Only abstracts read. Get them through the university login or put the PDFs in `docs/`. WFAC matters most |
-| Reword the gamma comment in `cdef_paper/luminance_icsp.py` (lines 27-29) | ask | It still says gamma 0.5-0.6 matched ICSP's outputs; it does not (`results_gamma.md`) |
 | Paper figures | | Draft pipeline (`figures/pipeline.pdf`). Still to make clean versions of: LC fix clipping (909_img_, mean vs brightest channel), position analysis, comparison, failure cases (`figures/final_audit_*`) |
 | JOE logistics | user | Author list, ORCID for each author, AI-use disclosure, code/data availability statement |
 | Downstream test (keypoint matching) | optional | Would support JOE's "engineering analysis" |

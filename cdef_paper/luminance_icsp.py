@@ -25,8 +25,12 @@ not used):
   illumination below tau, but with omega <= 0 (omega = -15 in Algorithm 1)
   its exact minimiser is P = T(B) (Eq. 23's test always passes), so it has no
   effect and is left out. A gamma on B is used instead, as in Retinex methods
-  such as LIME; on the two sample images in the authors' repository,
-  B ** 0.5-0.6 matched the brightness of their output best.
+  such as LIME. ICSP gives no gamma, so it is a free parameter here. Matching
+  the mean L* of the authors' outputs for the two sample images in their
+  repository needs gamma of about 0.37 (Gl_70) and 0.8 (NF_420) with the HSI
+  mean (less with channel="max"); their outputs also include the dehazing
+  stages, so this only bounds the range. gamma = 0.6 lies inside it; see
+  docs/paper/results_gamma.md and the sweep in results_sensitivity.md.
 - The patch size of Eq. 7 and the smoothing of B^ (a guided filter, as the
   authors' utilities include one) are not given; He et al.'s 15 x 15 patch is
   used.
