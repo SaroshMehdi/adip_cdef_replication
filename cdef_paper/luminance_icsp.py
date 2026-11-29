@@ -36,15 +36,19 @@ not used):
   used.
 
 Deviation (option `channel`): Eq. 7 takes B^ from the HSI intensity, the mean
-of R, G and B. In ICSP that is safe because its reflectance stage absorbs
-colour casts; here the image is relit with B alone, and under a strong cast
-the mean is far below the dominant channel, so R^ = I / B^ exceeds 1 and that
-channel clips (UIEB 909_img_: green clipped on 97% of pixels). channel="max"
-takes B^ from the brightest of R, G and B instead, as LIME does (Guo, Li,
-Ling, IEEE TIP 26(2), 982-993, 2017, doi:10.1109/TIP.2016.2639450, Eqs. 3-4:
-this estimate "guarantees that the recovery will not be saturated"). Then
-I_c <= B^ in every channel, so I * B^gamma / B^ <= B^gamma <= 1; only where
-the refined B rises above B^ can a pixel still clip.
+of R, G and B. In ICSP this is presumably harmless because its reflectance
+stage absorbs colour casts; here the image is relit with B alone, and under a
+strong cast the mean is far below the dominant channel, so I / B^ is well above
+1 in that channel and I * B^gamma / B^ exceeds 1 wherever (I / B^) * B^gamma > 1
+(UIEB 909_img_: green above 1 on 97% of pixels; on the 141-image sample, 70
+images have more than 1% such pixels, docs/paper/scripts/clipping_mean_vs_max.py).
+channel="max" takes B^ from the brightest of R, G and B instead, as LIME does
+(Guo, Li, Ling, IEEE TIP 26(2), 982-993, 2017, doi:10.1109/TIP.2016.2639450,
+Eq. 2; the text leading into Eq. 3 says this estimate "guarantees that the
+recovery will not be saturated"). Then B^ >= max_c I_c (initial_illumination
+keeps B^ at least the intensity) and B <= 1 (illumination clips it), so
+I_c * B^gamma / B^ <= B^gamma <= 1 for every channel and pixel: the relit image
+never exceeds 1, and the channels keep their ratios.
 """
 import cv2
 import numpy as np
@@ -58,7 +62,7 @@ def hsi_intensity(img):
     return img.mean(axis=2)
 
 
-CHANNELS = {"mean": hsi_intensity, "max": lambda img: img.max(axis=2)}  # ICSP Eq. 7 / LIME Eq. 3
+CHANNELS = {"mean": hsi_intensity, "max": lambda img: img.max(axis=2)}  # ICSP Eq. 7 / LIME Eq. 2
 
 
 def initial_illumination(img, patch=15, gf_radius=15, gf_eps=1e-3, channel="mean"):

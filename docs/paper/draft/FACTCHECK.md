@@ -33,7 +33,7 @@ About 160 statements were checked, and no wrong numbers were found. Eight wordin
 One possible transcription slip (Fusion, UIEB, URanker = 0.5386) was checked against CDEF's Table II image. It is
 as printed.
 
-## Not changed (code comments; asking the user before touching main code)
+## Code comments fixed afterwards (with the user's approval)
 
 - `cdef_paper/luminance_icsp.py` and `extensions/icsp_luminance.yaml` cite "LIME Eqs. 3-4" for the brightest
   channel. It is Eq. 2, with the quoted sentence leading into Eq. 3.

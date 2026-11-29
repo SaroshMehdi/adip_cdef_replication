@@ -48,14 +48,14 @@ Every row moves in the paper's direction on FDUM, CCF and URanker. LC is close t
 | MEF in RGB | Mertens et al.'s weights on RGB |
 | MEF in Lab | The YUV weights on CIELab as it is (L in 0–100) |
 
-## What the default config takes from the authors' code
+## What the default config changes from the papers-only settings (mostly taken from the authors' code)
 
 | Setting | Papers only | Default |
 |---|---|---|
 | BIMEF | λ = 1, exact solve at full size | Its released code: λ = 0.5, illumination solved at half size with an approximate conjugate-gradient solve |
 | IDE | The IDE paper's Algorithm 1 | The code shipped with CDEF: ambient light from a 10 × 10 local minimum, t_min searched at full size, box-smoothed t |
 | CBM output | Clipped to [0, 1] | Not clipped |
-| Fusion measures (Eqs. 7–9) | On values in [0, 1] | On 8-bit values, the range Eq. 6 maps to |
+| Fusion measures (Eqs. 7–9) | On values in [0, 1] | On 8-bit values, the range Eq. 6 maps to. Not from the authors' code, which takes them on [0, 1] (`im2double`, then `rgb2ycbcr`) |
 | Saliency (Eq. 9) | No blur | 3 × 3 Gaussian first |
 | Brightness weight | None | Each input's weights scaled by mean(Y)² (Wang et al. [33]) |
 | Fusion colour space | YUV, as the paper says | YCbCr as MATLAB's `rgb2ycbcr` defines it: studio range, Cb and Cr centred on 128/255. The weights of Eqs. 7–10 are taken on Y, Cb and Cr, so Eq. 8's saturation is nearly constant |

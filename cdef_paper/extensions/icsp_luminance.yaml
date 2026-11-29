@@ -9,7 +9,7 @@ methods:
   luminance: icsp
 
 luminance_icsp:
-  channel: max               # LIME Eqs. 3-4, not ICSP Eq. 7's HSI mean: keeps colour casts from clipping
+  channel: max               # LIME Eq. 2, not ICSP Eq. 7's HSI mean: the relit image cannot exceed 1
   alpha: 67.0                # ICSP Algorithm 1
   sigma: 10.0                # ICSP Eq. 17
   eta: 2.0                   # ICSP Eq. 17
