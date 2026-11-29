@@ -150,7 +150,7 @@ say how each module was removed. Do not present a Table IV reproduction; use our
 
 | Item | Who | Notes |
 |---|---|---|
-| Visual comparison with other methods | user | Published scores are directly comparable (`results_reproduction.md`); only output images for a figure are missing |
+| Visual comparison with other methods | user | Repositories found for 14 of the 15 methods plus ICSP (`comparison_methods.md`); PCFB has no GitHub code (ResearchGate only). Only output images for a figure are needed |
 | Full text of WFAC, PBPE, Hu et al. 2024, VCU-Net, ICIP 2022 limits paper | user | Only abstracts read. Get them through the university login or put the PDFs in `docs/`. WFAC matters most |
 | Paper figures | | Draft pipeline (`figures/pipeline.pdf`). Still to make clean versions of: LC fix clipping (909_img_, mean vs brightest channel), position analysis, comparison, failure cases (`figures/final_audit_*`) |
 | JOE logistics | user | Author list, ORCID for each author, AI-use disclosure, code/data availability statement |
