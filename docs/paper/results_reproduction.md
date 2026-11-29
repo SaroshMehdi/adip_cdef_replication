@@ -93,7 +93,8 @@ test_p494_, UIEB 479_img_). The authors' code, run on the same image, does not
   explanation. Earlier notes (`results_audit.md` item 5, `docs/lc_position_justification.md`) that
   attribute them to CDEF need this caveat.
 - **The published scores were presumably made with the code's behaviour** (no mask).
-  `config.yaml` follows Eq. 2. Whether switching to the code's behaviour moves our scores closer to the
-  published ones is not yet tested.
+  `config.yaml` follows Eq. 2. Switching the mask off was tested on the 141-image sample
+  (`results_nomask.md`). Every metric changes by 0.5% or less, the gaps to the published scores do not
+  close (FDUM on UCCS +9.2% -> +9.1%), and the proposed method is unaffected. Eq. 2 is kept.
 - **The LC fix removes these blotches** in such images (`figures/final_audit_most_blown.jpg`): the
   brightest-channel illumination does not clip G and B the way BIMEF does.
