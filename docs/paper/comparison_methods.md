@@ -51,3 +51,31 @@ are only needed for **output images** in the visual comparison figure, not for t
   for a comparison figure is normal research use. Do not redistribute their code or weights.
 - **A figure only needs a few images.** Four to six raw images per dataset is typical, so each method
   only has to run on about 20 images, not 1,765.
+
+## Run status (2026-11-29): MATLAB methods done
+
+All nine MATLAB methods (Fusion, BRUIE, UNTV, TEBCF, MLLE, MCLA, HFM, WWPF, ICSP) ran on the 20
+figure images, five per dataset (`comparison/figure_images.csv`, random draw with seed 2026), with no
+errors. Outputs are in `outputs/cmp_<method>/<dataset>/`. The comparison sheets, with your CDEF and the
+proposed method alongside, are `figures/comparison_<dataset>.jpg` (`scripts/comparison_figs.py`).
+
+**How the methods were run** (`comparison/run_methods.m`):
+- The code was cloned into `comparison/repos/` (git-ignored) and is unchanged.
+- Each method is called the way its own demo script calls it, with its default settings.
+- Each repository is on the MATLAB path only while its own method runs, because several share function
+  names (`boxfilter`, `guidedfilter`, ...).
+- **Fusion:** `comparison/fusion_ancuti.m` repeats the repository's `main.m` without its figures and
+  metrics.
+- **MCLA:** it calls `sigmf` from the Fuzzy Logic Toolbox, which is not installed.
+  `comparison/shims/sigmf.m` gives the same function from MATLAB's documented formula,
+  1 / (1 + exp(-a (x - c))).
+- **HFM:** runs from its own folder, as its `main.m` does, because it adds a subfolder by relative path.
+- **Check:** on ICSP's two sample images, the driver reproduces the results shipped in the repository
+  exactly (difference 0). So ICSP's strong cyan and yellow shifts on our images are how ICSP behaves,
+  not a calling error.
+- **Fixed bug:** one Fusion output (C60 image 5) was first saved black. Fusion returns 0–1 values that
+  overshoot to 1.52, and the driver's scale test was too low. It was fixed and rerun; no other output
+  was affected.
+
+**Still to run (learning-based):** Ucolor, PUIE-Net, NU2Net, PUGAN, Semi-UIR, HCLR-Net. These need
+weights (several on Baidu). PCFB has no public code on GitHub.

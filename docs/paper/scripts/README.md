@@ -15,3 +15,4 @@ Run from the project root, after `run_dataset` and the metric scoring have produ
 | `fusion_weights.py` | `docs/paper/results_fusion_weights.md`, `fusion_weights.csv` |
 | `cdef_ablation_table.py` | `docs/paper/results_cdef_ablation.md` |
 | `pipeline_figure.py` | `figures/pipeline.pdf`, `figures/pipeline.png` (draft) |
+| `comparison_figs.py` | `figures/comparison_<dataset>.jpg` (after `comparison/run_methods.m` in MATLAB) |

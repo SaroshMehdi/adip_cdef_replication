@@ -13,3 +13,6 @@ docs/*.pdf
 __pycache__/
 .pytest_cache/
 *.tmp.png
+
+# Other methods' code for the visual comparison (see docs/paper/comparison_methods.md)
+comparison/repos/
