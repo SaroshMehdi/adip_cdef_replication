@@ -1,0 +1,14 @@
+# Analysis scripts for the paper
+
+Run from the project root, after `run_dataset` and the metric scoring have produced `outputs/` and `results/scores/`.
+
+| Script | Writes |
+|---|---|
+| `paper_stats.py` | `docs/paper/results_ablation.md` (2x2 ablation), `docs/paper/results_significance.csv` (Wilcoxon, Holm) |
+| `comparison_table.py` | `docs/paper/results_comparison.md` (CDEF's published Tables I-II plus our rows) |
+| `audit_full.py` | `docs/paper/audit_full.csv` (per-image brightness, blown, crushed, cyan, saturation) |
+| `audit_figs.py` | `figures/final_audit_*.jpg` |
+| `sensitivity.py` | `docs/paper/results_sensitivity.md`, `figures/sensitivity.png` (141-image sample) |
+| `post_local_contrast.py` | applies an output-position local contrast config to saved outputs (CLAHE versions) |
+| `clahe_stats.py` | `docs/paper/results_clahe.md` (tables and tests; keeps the hand-written notes from "## Artifacts" on) |
+| `clahe_figs.py` | `figures/clahe_vs_mlle.jpg` |

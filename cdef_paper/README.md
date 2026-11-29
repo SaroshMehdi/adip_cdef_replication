@@ -15,12 +15,14 @@ All scores use the metric authors' own code, on every image of each dataset. The
 
 | Dataset | UCIQE | FDUM | CEIQ | CCF | URanker |
 |---|---|---|---|---|---|
-| UIEB (890) | 0.6502 (+0.5%) | 0.8688 (+4.6%) | 3.5697 (+0.4%) | 44.3099 (−1.8%) | 2.3612 (−1.6%) |
-| C60 (60) | 0.6331 (+0.3%) | 0.6120 (+4.9%) | 3.4760 (−0.3%) | 36.2678 (+0.6%) | 1.8193 (−0.1%) |
-| EUVP (515) | 0.6442 (+1.2%) | 0.7385 (+4.6%) | 3.6156 (+0.2%) | 58.9950 (+2.0%) | 3.2586 (−1.9%) |
-| UCCS (300) | 0.6158 (+1.3%) | 0.6673 (+12.6%) | 3.6493 (+0.5%) | 44.4585 (+1.7%) | 2.6008 (+1.0%) |
+| UIEB (890) | 0.6466 (−0.0%) | 0.8534 (+2.7%) | 3.5801 (+0.7%) | 43.5743 (−3.4%) | 2.3916 (−0.3%) |
+| C60 (60) | 0.6293 (−0.3%) | 0.5975 (+2.5%) | 3.4991 (+0.4%) | 35.1890 (−2.4%) | 1.8499 (+1.6%) |
+| EUVP (515) | 0.6416 (+0.8%) | 0.7299 (+3.4%) | 3.6080 (+0.0%) | 58.3126 (+0.9%) | 3.2939 (−0.8%) |
+| UCCS (300) | 0.6112 (+0.6%) | 0.6471 (+9.2%) | 3.6424 (+0.3%) | 43.3472 (−0.9%) | 2.6113 (+1.4%) |
 
-UCIQE, CEIQ, CCF and URanker are within 2% of the paper on all four datasets. FDUM is about 5% high on three datasets and 12.6% high on UCCS. The authors' released code, run unchanged, is also about 6% high on FDUM (UIEB 0.8859, C60 0.6182), and no setting tried here lowered FDUM without lowering CCF by a similar amount.
+UCIQE, CEIQ and URanker are within 2% of the paper on all four datasets, and CCF within 3.4%. FDUM is 2.5–3.4% high on three datasets and 9.2% high on UCCS. The authors' released code, run unchanged, is also about 6% high on FDUM (UIEB 0.8859, C60 0.6182).
+
+Fusing in YCbCr instead of YUV lowered FDUM by 2–3 percentage points and raised URanker by 1–2, at a cost of 0.9–1.6 points of CCF. With YUV the gaps were: UIEB FDUM +4.6%, CCF −1.8%, URanker −1.6%; UCCS FDUM +12.6%.
 
 ### Ablation (Table IV, UIEB, 890 images)
 
@@ -28,14 +30,14 @@ Each cell is the change from the full model, ours / paper.
 
 | Row | UCIQE | FDUM | CEIQ | CCF | URanker |
 |---|---|---|---|---|---|
-| w/o LC | −1.7% / −1.3% | −8.8% / −9.7% | −0.3% / −0.2% | −8.9% / −10.8% | −2.0% / −6.6% |
-| w/o TM | −11.8% / −6.0% | −22.9% / −15.9% | −6.6% / −4.6% | −30.8% / −17.3% | −26.8% / −19.0% |
-| w/o CBM | −0.0% / +0.3% | −6.1% / −2.3% | −0.9% / −0.4% | −3.4% / −1.8% | −3.1% / −3.5% |
-| w/o IDE | −2.0% / −4.0% | −8.7% / −15.2% | +0.6% / −0.7% | −8.9% / −23.9% | −3.7% / −17.8% |
-| MEF in RGB | −1.7% / −3.7% | −9.0% / −13.6% | −0.9% / −3.2% | −15.6% / −26.4% | −5.7% / −16.1% |
-| MEF in Lab | −1.9% / −3.4% | −8.9% / −15.4% | −0.5% / −1.4% | −7.9% / −17.0% | −3.0% / −11.1% |
+| w/o LC | −1.8% / −1.3% | −9.2% / −9.7% | −0.2% / −0.2% | −9.7% / −10.8% | −2.6% / −6.6% |
+| w/o TM | −12.0% / −6.0% | −23.4% / −15.9% | −6.8% / −4.6% | −31.7% / −17.3% | −27.4% / −19.0% |
+| w/o CBM | +0.0% / +0.3% | −6.6% / −2.3% | −0.9% / −0.4% | −5.8% / −1.8% | −3.9% / −3.5% |
+| w/o IDE | −1.8% / −4.0% | −8.3% / −15.2% | +0.4% / −0.7% | −7.2% / −23.9% | −3.9% / −17.8% |
+| MEF in RGB | −1.2% / −3.7% | −7.4% / −13.6% | −1.2% / −3.2% | −14.1% / −26.4% | −6.9% / −16.1% |
+| MEF in Lab | −1.4% / −3.4% | −7.3% / −15.4% | −0.8% / −1.4% | −6.3% / −17.0% | −4.2% / −11.1% |
 
-Every row moves in the paper's direction on FDUM, CCF and URanker. LC and CBM are close to the paper. TM drops more than the paper's, and IDE, RGB and Lab drop about half as much. The paper does not say how it removed a stage; the readings used are:
+Every row moves in the paper's direction on FDUM, CCF and URanker. LC is close to the paper, and CBM matches it on URanker but drops more on FDUM and CCF. TM drops more than the paper's, and IDE, RGB and Lab drop a third to a half as much. The paper does not say how it removed a stage; the readings used are:
 
 | Row | Reading (configs in [`ablation/`](ablation)) |
 |---|---|
@@ -56,8 +58,9 @@ Every row moves in the paper's direction on FDUM, CCF and URanker. LC and CBM ar
 | Fusion measures (Eqs. 7–9) | On values in [0, 1] | On 8-bit values, the range Eq. 6 maps to |
 | Saliency (Eq. 9) | No blur | 3 × 3 Gaussian first |
 | Brightness weight | None | Each input's weights scaled by mean(Y)² (Wang et al. [33]) |
+| Fusion colour space | YUV, as the paper says | YCbCr as MATLAB's `rgb2ycbcr` defines it: studio range, Cb and Cr centred on 128/255. The weights of Eqs. 7–10 are taken on Y, Cb and Cr, so Eq. 8's saturation is nearly constant |
 
-The fusion keeps the paper's ε = 0.1, exponents of 1, YUV and pyramid depth. The authors' code squares the contrast and saliency weights and uses ε = 1e-12; those are not used here.
+The fusion keeps the paper's ε = 0.1, exponents of 1 and pyramid depth. The authors' code squares the contrast and saliency weights and uses ε = 1e-12; those are not used here.
 
 ## Usage
 
@@ -83,7 +86,7 @@ python -m metrics.score_all --methods cdef_paper --datasets UIEB C60 EUVP UCCS
 python -m metrics.score_uranker --methods cdef_paper --datasets UIEB C60 EUVP UCCS
 ```
 
-With `paper_only.yaml` the luminance stage reserves about 4.5 GB per megapixel; `--memory-gb` limits how many workers run together.
+`--memory-gb` limits how many workers run together. The runner reserves 0.5 GB per megapixel for the default config (about 0.3 GB measured) and 4.5 GB for `paper_only.yaml`, whose luminance stage solves exactly at full size.
 
 ## Papers-only settings: what is as printed
 
@@ -153,7 +156,7 @@ Every choice is a value in [`paper_only.yaml`](paper_only.yaml), marked with its
 | `ide.py` | F4 from the IDE paper |
 | `ide_code.py` | IDE as in the code shipped with CDEF |
 | `fusion.py` | Eqs. 7–14 |
-| `color_spaces.py`, `image_io.py` | Lab and YUV conversions, image files |
+| `color_spaces.py`, `image_io.py` | Lab, YUV and YCbCr conversions, image files |
 | `paper_only.yaml` | Every papers-only parameter and where it comes from |
 | `config.yaml` | The default: `paper_only.yaml` with the changes above |
 | `ablation/` | One config per row of Table IV |

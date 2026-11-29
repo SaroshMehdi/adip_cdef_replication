@@ -1,0 +1,17 @@
+# Ablation alternative (not the proposed setting; see mlle_output.yaml):
+# MLLE's locally adaptive contrast enhancement (Zhang et al., IEEE TIP 31, 2022,
+# Eqs. 10-14; see local_contrast.py) on the L channel of the tone-mapped inputs
+# F1 and F2, before fusion. The enhanced F1/F2 is also the base that CBM and IDE
+# work from, and F3 + F4 hold most of the fusion weight, so the enhancement
+# reaches the output mainly through them; CBM and IDE amplify it further, which
+# gives more detail than on the output but more clipped highlights.
+base: ../config.yaml
+
+local_contrast:
+  at: f1f2
+  block: 25                  # MLLE Sec. IV-A
+  beta: 2.0                  # MLLE Eq. 13
+  spread: std                # matched the authors' code better than Eq. 11's variance
+  refine: true               # MLLE Eq. 14 (guided filter); without it, noise and JPEG blocks are amplified
+  gf_radius: 4               # not given in MLLE
+  gf_eps: 0.001              # not given in MLLE

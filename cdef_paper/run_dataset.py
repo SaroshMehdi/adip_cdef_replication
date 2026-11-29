@@ -9,9 +9,11 @@ python -m cdef_paper.run_dataset --dataset UIEB C60 EUVP UCCS
 --sample uses the fixed subset of every 15th UIEB image and every 3rd C60
 image (60 and 20 images).
 
-The luminance stage solves its linear system exactly at full resolution, which
-reserves about 4.5 GB of memory per megapixel. Images are therefore run in
-groups by size, each with as many workers as fit in --memory-gb.
+Images are run in groups by size, each with as many workers as fit in
+--memory-gb. The memory per megapixel depends on the luminance stage: the
+papers-only BIMEF solves its linear system exactly at full resolution (about
+4.5 GB per megapixel); the default config's BIMEF solves at half size with an
+approximate solve (about 0.3 GB per megapixel measured, 0.5 reserved).
 """
 import argparse
 import os
@@ -36,7 +38,8 @@ DATASETS = {
 }
 SAMPLE_STEP = {"UIEB": 15, "C60": 3}
 IMAGE_TYPES = {".png", ".jpg", ".jpeg"}
-GB_PER_MEGAPIXEL = 4.5  # memory reserved by the luminance solve
+# Memory reserved per megapixel, by luminance method (see the docstring).
+GB_PER_MEGAPIXEL = {"paper": 4.5, "code": 0.5, "icsp": 1.0}
 SIZE_GROUPS = (0.25, 0.5, 1.0, float("inf"))  # upper limits in megapixels
 
 
@@ -54,7 +57,14 @@ def megapixels(path):
         return image.width * image.height / 1e6
 
 
-def size_groups(jobs, workers, memory_gb):
+def memory_per_megapixel(cfg):
+    """GB reserved per megapixel for this config's luminance stage."""
+    if not cfg.get("stages", {}).get("luminance", True):
+        return GB_PER_MEGAPIXEL["code"]  # the rest of the pipeline needs about as little
+    return GB_PER_MEGAPIXEL[cfg.get("methods", {}).get("luminance", "paper")]
+
+
+def size_groups(jobs, workers, memory_gb, gb_per_megapixel):
     """Split jobs into (jobs, workers) groups by image size, so that the
     workers of a group together stay within memory_gb."""
     sizes = [megapixels(source) for source, _ in jobs]
@@ -62,7 +72,8 @@ def size_groups(jobs, workers, memory_gb):
     for upper in SIZE_GROUPS:
         group = [job for job, size in zip(jobs, sizes) if lower < size <= upper]
         if group:
-            yield group, max(1, min(workers, int(memory_gb // (GB_PER_MEGAPIXEL * upper))))
+            largest = max(size for job, size in zip(jobs, sizes) if lower < size <= upper)
+            yield group, max(1, min(workers, int(memory_gb // (gb_per_megapixel * largest))))
         lower = upper
 
 
@@ -98,9 +109,10 @@ def main():
                 jobs.append((source, target))
     print(f"{len(jobs)} images to enhance", flush=True)
 
-    worker = partial(enhance_and_save, load_config(args.config))
+    cfg = load_config(args.config)
+    worker = partial(enhance_and_save, cfg)
     done = 0
-    for group, workers in size_groups(jobs, args.workers, args.memory_gb):
+    for group, workers in size_groups(jobs, args.workers, args.memory_gb, memory_per_megapixel(cfg)):
         with Pool(workers) as pool:
             for _ in pool.imap_unordered(worker, group):
                 done += 1

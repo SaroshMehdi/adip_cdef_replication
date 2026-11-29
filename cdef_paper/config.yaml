@@ -38,6 +38,7 @@ ide_code:
   tolerance: 0.001
 
 fusion:
+  space: ycbcr               # code: MATLAB rgb2ycbcr (studio range, chroma centred on 128); the paper says YUV
   value_range: 255.0         # measures of Eqs. 7-9 taken on 8-bit values (the range Eq. 6 maps to)
   saliency_blur: 3.0         # code: 3 x 3 Gaussian of sigma 3 before Eq. 9
   brightness: true           # code: weights scaled by each input's mean(Y)^2 (Wang et al. [33])

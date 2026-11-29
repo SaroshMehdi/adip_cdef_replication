@@ -4,9 +4,9 @@ A Python implementation of:
 
 > J. Yuan, Y. Zhang, Z. Cai, "Underwater Scene Enhancement via Adaptive Color Analysis and Multispace Fusion," *IEEE Journal of Oceanic Engineering*, vol. 50, no. 4, pp. 2516–2528, Oct. 2025.
 
-CDEF enhances underwater images without training. It decides whether an image is greenish or bluish, compensates its brightness and colour, makes four differently enhanced versions of it (two contrast stretches, a sharpened one and a dehazed one) and fuses them pixel by pixel with image pyramids in YUV.
+CDEF enhances underwater images without training. It decides whether an image is greenish or bluish, compensates its brightness and colour, makes four differently enhanced versions of it (two contrast stretches, a sharpened one and a dehazed one) and fuses them pixel by pixel with image pyramids in YUV (YCbCr in the authors' code, which this implementation follows).
 
-The code is in [`cdef_paper/`](cdef_paper). Every stage follows the CDEF paper, and the three methods it uses without settings (BIMEF, CBM and IDE) are implemented from their own papers. The default config switches a few settings to the authors' released code, which brings the scores within about 2% of the paper; [cdef_paper/README.md](cdef_paper/README.md) lists every choice, the ablation and where the paper's equations contradict its text.
+The code is in [`cdef_paper/`](cdef_paper). Every stage follows the CDEF paper, and the three methods it uses without settings (BIMEF, CBM and IDE) are implemented from their own papers. The default config switches a few settings to the authors' released code, which brings most scores within about 3% of the paper; [cdef_paper/README.md](cdef_paper/README.md) lists every choice, the ablation and where the paper's equations contradict its text.
 
 ## Results
 
@@ -14,12 +14,12 @@ All scores use the metric authors' own code, on every image of each dataset. Raw
 
 | Dataset | UCIQE | FDUM | CEIQ | CCF | URanker |
 |---|---|---|---|---|---|
-| UIEB (890) | 0.6502 (+0.5%) | 0.8688 (+4.6%) | 3.5697 (+0.4%) | 44.3099 (−1.8%) | 2.3612 (−1.6%) |
-| C60 (60) | 0.6331 (+0.3%) | 0.6120 (+4.9%) | 3.4760 (−0.3%) | 36.2678 (+0.6%) | 1.8193 (−0.1%) |
-| EUVP (515) | 0.6442 (+1.2%) | 0.7385 (+4.6%) | 3.6156 (+0.2%) | 58.9950 (+2.0%) | 3.2586 (−1.9%) |
-| UCCS (300) | 0.6158 (+1.3%) | 0.6673 (+12.6%) | 3.6493 (+0.5%) | 44.4585 (+1.7%) | 2.6008 (+1.0%) |
+| UIEB (890) | 0.6466 (−0.0%) | 0.8534 (+2.7%) | 3.5801 (+0.7%) | 43.5743 (−3.4%) | 2.3916 (−0.3%) |
+| C60 (60) | 0.6293 (−0.3%) | 0.5975 (+2.5%) | 3.4991 (+0.4%) | 35.1890 (−2.4%) | 1.8499 (+1.6%) |
+| EUVP (515) | 0.6416 (+0.8%) | 0.7299 (+3.4%) | 3.6080 (+0.0%) | 58.3126 (+0.9%) | 3.2939 (−0.8%) |
+| UCCS (300) | 0.6112 (+0.6%) | 0.6471 (+9.2%) | 3.6424 (+0.3%) | 43.3472 (−0.9%) | 2.6113 (+1.4%) |
 
-UCIQE, CEIQ, CCF and URanker are within 2% of the paper on all four datasets. FDUM is about 5% high on three datasets and 12.6% high on UCCS; the authors' released code, run unchanged, is also about 6% high on FDUM.
+UCIQE, CEIQ and URanker are within 2% of the paper on all four datasets, and CCF within 3.4%. FDUM is 2.5–3.4% high on three datasets and 9.2% high on UCCS; the authors' released code, run unchanged, is also about 6% high on FDUM.
 
 ## Setup
 

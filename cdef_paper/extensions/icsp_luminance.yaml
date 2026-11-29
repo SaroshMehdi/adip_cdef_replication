@@ -1,0 +1,17 @@
+# Extension (not in CDEF): the illumination step of ICSP (Hou et al., IEEE
+# TCSVT 34(2), 2024; see luminance_icsp.py) in place of BIMEF as the luminance
+# compensation. Only the illumination is used (Eqs. 7-9, 14, 16-17); ICSP's
+# reflectance, transmission and dehazing parts are not. Everything else is the
+# default CDEF.
+base: ../config.yaml
+
+methods:
+  luminance: icsp
+
+luminance_icsp:
+  channel: max               # LIME Eqs. 3-4, not ICSP Eq. 7's HSI mean: keeps colour casts from clipping
+  alpha: 67.0                # ICSP Algorithm 1
+  sigma: 10.0                # ICSP Eq. 17
+  eta: 2.0                   # ICSP Eq. 17
+  patch: 15                  # not given in ICSP (He et al.'s patch size)
+  gamma: 0.6                 # not in ICSP: B ** 0.5-0.6 matched the brightness of the authors' sample outputs

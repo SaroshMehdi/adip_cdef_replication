@@ -8,10 +8,12 @@ from . import ide as ide_paper
 from . import ide_code
 from . import luminance as luminance_paper
 from . import luminance_code
+from . import luminance_icsp
 from .cbm import cbm
 from .color_compensation import color_compensation
 from .discrimination import classify_tone
 from .fusion import multiscale_fusion
+from .local_contrast import local_contrast
 from .tone_mapping import gray_world_tone_map, statistic_tone_map
 
 DEFAULT_CONFIG = Path(__file__).with_name("config.yaml")
@@ -23,7 +25,8 @@ STAGES = ("luminance", "color_compensation", "tone_mapping", "cbm", "ide")
 # follows the code shipped with the authors' release. The `methods` section of
 # a config picks one; its settings are in the section of the same name
 # (luminance / luminance_code, ide / ide_code).
-LUMINANCE = {"paper": (luminance_paper, "luminance"), "code": (luminance_code, "luminance_code")}
+LUMINANCE = {"paper": (luminance_paper, "luminance"), "code": (luminance_code, "luminance_code"),
+             "icsp": (luminance_icsp, "luminance_icsp")}  # ICSP (Hou et al. 2024): not in CDEF
 IDE = {"paper": (ide_paper, "ide"), "code": (ide_code, "ide_code")}
 
 
@@ -86,12 +89,25 @@ def enhance(img, cfg=None):
     # Ablation: without CBM its input is left out; without IDE the fourth
     # input is the tone-mapped image it would have dehazed. (The paper does not
     # say how it removed them; these are the readings closest to its Table IV.)
+    # Locally adaptive contrast enhancement (not in the paper; MLLE, Zhang et
+    # al. 2022) on the tone-mapped inputs, before CBM/IDE use the base.
+    lace = dict(cfg.get("local_contrast", {}))
+    lace_at = lace.pop("at", None)
+    if lace_at not in (None, "output", "f1", "f1f2"):
+        raise ValueError(f"unknown local_contrast position: {lace_at}")
+    if lace_at in ("f1", "f1f2"):
+        f1 = local_contrast(f1, **lace)
+        if lace_at == "f1f2":
+            f2 = local_contrast(f2, **lace)
+        base = f1 if decision.tone == "greenish" else f2
     f3 = cbm(base, **cfg.get("cbm", {})) if stages["cbm"] else None
     f4, tmin = ide_module.ide(base, **cfg.get(ide_section, {})) if stages["ide"] else (base, None)
 
     # Multiscale exposure fusion (Eqs. 7-14).
     inputs = [f for f in (f1, f2, f3, f4) if f is not None]
     output, weights = multiscale_fusion(inputs, **cfg.get("fusion", {}))
+    if lace_at == "output":  # as in MLLE, where it is the last stage
+        output = local_contrast(output, **lace)
 
     debug = {
         "tone": decision.tone,

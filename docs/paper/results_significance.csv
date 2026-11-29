@@ -1,0 +1,101 @@
+method,vs,dataset,metric,n,median_paired_change,pct_images_improved,p_wilcoxon,p_holm
++ LC fix (ICSP illumination),Your CDEF,UIEB,UCIQE,890,-0.0003,49.1,0.279,1
++ LC fix (ICSP illumination),Your CDEF,UIEB,FDUM,890,-0.0029,46.9,0.109,0.652
++ LC fix (ICSP illumination),Your CDEF,UIEB,CEIQ,890,0.0063,61.1,1.59e-12,2.07e-11
++ LC fix (ICSP illumination),Your CDEF,UIEB,CCF,890,-0.4407,42.5,0.000126,0.00101
++ LC fix (ICSP illumination),Your CDEF,UIEB,URanker,890,0.0650,72.6,1.59e-54,3.19e-53
++ LC fix (ICSP illumination),Your CDEF,C60,UCIQE,60,-0.0002,48.3,0.659,1
++ LC fix (ICSP illumination),Your CDEF,C60,FDUM,60,0.0085,53.3,0.357,1
++ LC fix (ICSP illumination),Your CDEF,C60,CEIQ,60,0.0030,56.7,0.328,1
++ LC fix (ICSP illumination),Your CDEF,C60,CCF,60,-0.5511,45.0,0.617,1
++ LC fix (ICSP illumination),Your CDEF,C60,URanker,60,0.1054,78.3,6.48e-07,5.83e-06
++ LC fix (ICSP illumination),Your CDEF,EUVP,UCIQE,515,-0.0035,31.3,4.8e-18,7.2e-17
++ LC fix (ICSP illumination),Your CDEF,EUVP,FDUM,515,-0.0160,31.3,4.77e-20,8.1e-19
++ LC fix (ICSP illumination),Your CDEF,EUVP,CEIQ,515,-0.0078,36.3,1.22e-14,1.7e-13
++ LC fix (ICSP illumination),Your CDEF,EUVP,CCF,515,-0.4556,40.4,0.000301,0.00211
++ LC fix (ICSP illumination),Your CDEF,EUVP,URanker,515,0.0745,70.7,9.06e-25,1.63e-23
++ LC fix (ICSP illumination),Your CDEF,UCCS,UCIQE,300,-0.0075,19.7,2.6e-18,4.17e-17
++ LC fix (ICSP illumination),Your CDEF,UCCS,FDUM,300,-0.0291,24.7,1.17e-09,1.29e-08
++ LC fix (ICSP illumination),Your CDEF,UCCS,CEIQ,300,-0.0043,34.7,1.36e-10,1.63e-09
++ LC fix (ICSP illumination),Your CDEF,UCCS,CCF,300,-0.9407,32.7,6.65e-08,6.65e-07
++ LC fix (ICSP illumination),Your CDEF,UCCS,URanker,300,0.0901,82.3,1.23e-34,2.34e-33
++ Local contrast (output),Your CDEF,UIEB,UCIQE,890,-0.0013,32.4,1.83e-16,1.47e-15
++ Local contrast (output),Your CDEF,UIEB,FDUM,890,0.0031,52.4,0.615,1
++ Local contrast (output),Your CDEF,UIEB,CEIQ,890,0.0219,80.9,7.82e-85,1.49e-83
++ Local contrast (output),Your CDEF,UIEB,CCF,890,2.4145,70.1,2.35e-38,3.05e-37
++ Local contrast (output),Your CDEF,UIEB,URanker,890,0.1891,97.1,2.63e-143,5.26e-142
++ Local contrast (output),Your CDEF,C60,UCIQE,60,0.0011,53.3,0.546,1
++ Local contrast (output),Your CDEF,C60,FDUM,60,-0.0034,46.7,0.299,0.898
++ Local contrast (output),Your CDEF,C60,CEIQ,60,0.0200,81.7,2.4e-08,1.2e-07
++ Local contrast (output),Your CDEF,C60,CCF,60,1.5516,60.0,0.0566,0.226
++ Local contrast (output),Your CDEF,C60,URanker,60,0.2489,100.0,1.63e-11,9.78e-11
++ Local contrast (output),Your CDEF,EUVP,UCIQE,515,-0.0021,13.6,3.58e-52,6.08e-51
++ Local contrast (output),Your CDEF,EUVP,FDUM,515,0.0163,68.9,1.12e-18,1.01e-17
++ Local contrast (output),Your CDEF,EUVP,CEIQ,515,0.0187,69.9,4.58e-23,4.58e-22
++ Local contrast (output),Your CDEF,EUVP,CCF,515,3.5756,76.3,1.88e-34,2.26e-33
++ Local contrast (output),Your CDEF,EUVP,URanker,515,0.1433,89.9,4.13e-76,7.43e-75
++ Local contrast (output),Your CDEF,UCCS,UCIQE,300,-0.0016,23.3,2.42e-15,1.7e-14
++ Local contrast (output),Your CDEF,UCCS,FDUM,300,0.0547,94.3,1.81e-47,2.53e-46
++ Local contrast (output),Your CDEF,UCCS,CEIQ,300,0.0233,79.3,3.56e-27,3.91e-26
++ Local contrast (output),Your CDEF,UCCS,CCF,300,7.2370,99.0,8.05e-51,1.21e-49
++ Local contrast (output),Your CDEF,UCCS,URanker,300,0.2090,100.0,6.08e-51,9.73e-50
++ Both (proposed),Your CDEF,UIEB,UCIQE,890,-0.0016,43.1,2.28e-07,1.82e-06
++ Both (proposed),Your CDEF,UIEB,FDUM,890,0.0021,51.9,0.914,1
++ Both (proposed),Your CDEF,UIEB,CEIQ,890,0.0310,80.6,3.09e-84,5.87e-83
++ Both (proposed),Your CDEF,UIEB,CCF,890,2.7511,70.6,5.42e-43,8.13e-42
++ Both (proposed),Your CDEF,UIEB,URanker,890,0.2615,94.7,3.08e-137,6.16e-136
++ Both (proposed),Your CDEF,C60,UCIQE,60,0.0013,53.3,1,1
++ Both (proposed),Your CDEF,C60,FDUM,60,-0.0003,50.0,0.86,1
++ Both (proposed),Your CDEF,C60,CEIQ,60,0.0258,75.0,2.95e-06,2.06e-05
++ Both (proposed),Your CDEF,C60,CCF,60,1.7369,61.7,0.0904,0.452
++ Both (proposed),Your CDEF,C60,URanker,60,0.3353,98.3,1.71e-11,1.54e-10
++ Both (proposed),Your CDEF,EUVP,UCIQE,515,-0.0057,21.7,1.23e-40,1.72e-39
++ Both (proposed),Your CDEF,EUVP,FDUM,515,-0.0009,48.9,0.766,1
++ Both (proposed),Your CDEF,EUVP,CEIQ,515,0.0085,55.1,0.000409,0.00245
++ Both (proposed),Your CDEF,EUVP,CCF,515,3.6909,75.7,1.96e-32,2.55e-31
++ Both (proposed),Your CDEF,EUVP,URanker,515,0.2076,87.0,1.44e-68,2.6e-67
++ Both (proposed),Your CDEF,UCCS,UCIQE,300,-0.0080,20.0,9.32e-20,1.12e-18
++ Both (proposed),Your CDEF,UCCS,FDUM,300,0.0291,74.3,6.01e-18,6.61e-17
++ Both (proposed),Your CDEF,UCCS,CEIQ,300,0.0174,67.0,1.95e-13,1.95e-12
++ Both (proposed),Your CDEF,UCCS,CCF,300,6.9976,98.3,3.64e-50,5.82e-49
++ Both (proposed),Your CDEF,UCCS,URanker,300,0.2766,100.0,6.08e-51,1.03e-49
++ Both (proposed),+ LC fix (ICSP illumination),UIEB,UCIQE,890,-0.0012,30.9,7.38e-21,6.64e-20
++ Both (proposed),+ LC fix (ICSP illumination),UIEB,FDUM,890,0.0068,56.5,0.00329,0.0132
++ Both (proposed),+ LC fix (ICSP illumination),UIEB,CEIQ,890,0.0232,82.0,1.46e-90,2.77e-89
++ Both (proposed),+ LC fix (ICSP illumination),UIEB,CCF,890,3.0641,73.8,4.55e-54,7.74e-53
++ Both (proposed),+ LC fix (ICSP illumination),UIEB,URanker,890,0.1834,97.4,1.13e-143,2.25e-142
++ Both (proposed),+ LC fix (ICSP illumination),C60,UCIQE,60,-0.0001,45.0,0.86,1
++ Both (proposed),+ LC fix (ICSP illumination),C60,FDUM,60,-0.0016,48.3,0.581,1
++ Both (proposed),+ LC fix (ICSP illumination),C60,CEIQ,60,0.0215,80.0,4.9e-08,2.94e-07
++ Both (proposed),+ LC fix (ICSP illumination),C60,CCF,60,0.5252,55.0,0.145,0.435
++ Both (proposed),+ LC fix (ICSP illumination),C60,URanker,60,0.2457,100.0,1.63e-11,1.14e-10
++ Both (proposed),+ LC fix (ICSP illumination),EUVP,UCIQE,515,-0.0021,13.4,1.71e-48,2.4e-47
++ Both (proposed),+ LC fix (ICSP illumination),EUVP,FDUM,515,0.0171,69.5,3.73e-22,3.73e-21
++ Both (proposed),+ LC fix (ICSP illumination),EUVP,CEIQ,515,0.0181,68.9,1.6e-19,1.28e-18
++ Both (proposed),+ LC fix (ICSP illumination),EUVP,CCF,515,3.9974,76.3,8.86e-36,1.06e-34
++ Both (proposed),+ LC fix (ICSP illumination),EUVP,URanker,515,0.1310,88.7,1.19e-71,2.15e-70
++ Both (proposed),+ LC fix (ICSP illumination),UCCS,UCIQE,300,-0.0014,25.0,6.79e-08,3.4e-07
++ Both (proposed),+ LC fix (ICSP illumination),UCCS,FDUM,300,0.0520,94.7,4.02e-46,5.22e-45
++ Both (proposed),+ LC fix (ICSP illumination),UCCS,CEIQ,300,0.0241,75.3,6.25e-25,6.87e-24
++ Both (proposed),+ LC fix (ICSP illumination),UCCS,CCF,300,7.5736,98.7,8.73e-51,1.31e-49
++ Both (proposed),+ LC fix (ICSP illumination),UCCS,URanker,300,0.1875,100.0,6.08e-51,9.73e-50
++ Both (proposed),+ Local contrast (output),UIEB,UCIQE,890,-0.0001,49.7,0.623,1
++ Both (proposed),+ Local contrast (output),UIEB,FDUM,890,0.0046,54.6,0.00525,0.0368
++ Both (proposed),+ Local contrast (output),UIEB,CEIQ,890,0.0069,65.7,2.45e-23,4.41e-22
++ Both (proposed),+ Local contrast (output),UIEB,CCF,890,0.2267,54.0,0.00188,0.015
++ Both (proposed),+ Local contrast (output),UIEB,URanker,890,0.0600,71.5,4.96e-51,9.92e-50
++ Both (proposed),+ Local contrast (output),C60,UCIQE,60,-0.0010,48.3,0.531,1
++ Both (proposed),+ Local contrast (output),C60,FDUM,60,0.0072,61.7,0.164,0.985
++ Both (proposed),+ Local contrast (output),C60,CEIQ,60,0.0039,58.3,0.195,0.985
++ Both (proposed),+ Local contrast (output),C60,CCF,60,-0.1220,46.7,0.971,1
++ Both (proposed),+ Local contrast (output),C60,URanker,60,0.0901,76.7,5.56e-07,5e-06
++ Both (proposed),+ Local contrast (output),EUVP,UCIQE,515,-0.0035,28.7,9.24e-21,1.48e-19
++ Both (proposed),+ Local contrast (output),EUVP,FDUM,515,-0.0136,32.8,7.67e-18,1.15e-16
++ Both (proposed),+ Local contrast (output),EUVP,CEIQ,515,-0.0071,36.3,4.85e-17,6.31e-16
++ Both (proposed),+ Local contrast (output),EUVP,CCF,515,-0.0418,48.7,0.495,1
++ Both (proposed),+ Local contrast (output),EUVP,URanker,515,0.0576,68.9,3.15e-22,5.36e-21
++ Both (proposed),+ Local contrast (output),UCCS,UCIQE,300,-0.0072,19.7,2.24e-17,3.13e-16
++ Both (proposed),+ Local contrast (output),UCCS,FDUM,300,-0.0292,23.0,3.54e-11,4.25e-10
++ Both (proposed),+ Local contrast (output),UCCS,CEIQ,300,-0.0051,29.0,1.64e-10,1.81e-09
++ Both (proposed),+ Local contrast (output),UCCS,CCF,300,-0.7430,32.0,3.97e-09,3.97e-08
++ Both (proposed),+ Local contrast (output),UCCS,URanker,300,0.0651,80.3,2.05e-31,3.9e-30

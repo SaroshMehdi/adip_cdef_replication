@@ -1,0 +1,18 @@
+# Extension (not in CDEF): MLLE's locally adaptive contrast enhancement
+# (Zhang et al., IEEE TIP 31, 2022, Eqs. 10-14; see local_contrast.py) as the
+# last stage, on the fused output, where MLLE itself applies it. CDEF's tone
+# maps (F1, F2) are global stretches, and its local stages (CBM's contour
+# sharpening, IDE's transmission-driven dehazing) do not adapt their gain to
+# local contrast; this stage does. Everything else is the default CDEF.
+# Alternatives kept for the ablation: mlle_inputs.yaml (on F1/F2, before CBM
+# and IDE: more detail, more clipped highlights).
+base: ../config.yaml
+
+local_contrast:
+  at: output                 # as in MLLE
+  block: 25                  # MLLE Sec. IV-A
+  beta: 2.0                  # MLLE Eq. 13
+  spread: std                # matched the authors' code better than Eq. 11's variance
+  refine: true               # MLLE Eq. 14 (guided filter)
+  gf_radius: 4               # not given in MLLE
+  gf_eps: 0.001              # not given in MLLE

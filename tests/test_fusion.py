@@ -1,8 +1,15 @@
-"""Phase 3: weights, pyramids and the fusion in YUV, RGB and Lab."""
+"""Phase 3: weights, pyramids and the fusion in YCbCr, YUV, RGB and Lab."""
 import numpy as np
 import pytest
 
-from cdef_paper.color_spaces import lab_unit_to_rgb, rgb_to_lab_unit, rgb_to_yuv, yuv_to_rgb
+from cdef_paper.color_spaces import (
+    lab_unit_to_rgb,
+    rgb_to_lab_unit,
+    rgb_to_ycbcr,
+    rgb_to_yuv,
+    ycbcr_to_rgb,
+    yuv_to_rgb,
+)
 from cdef_paper.pipeline import load_config
 from cdef_paper.fusion import (
     brightness_weights,
@@ -20,6 +27,13 @@ from cdef_paper.fusion import (
 
 
 # ------------------------------------------------------- colour spaces
+def test_ycbcr_matches_matlab_rgb2ycbcr(greenish):
+    assert np.abs(ycbcr_to_rgb(rgb_to_ycbcr(greenish)) - greenish).max() < 1e-5
+    # MATLAB: rgb2ycbcr([0 0 0; 1 1 1; 1 0 0]) * 255
+    out = rgb_to_ycbcr(np.array([[[0, 0, 0], [1, 1, 1], [1, 0, 0]]], np.float32)) * 255
+    assert np.allclose(out, [[[16, 128, 128], [235, 128, 128], [81.481, 90.203, 240]]], atol=1e-3)
+
+
 def test_yuv_round_trip_and_grey_has_no_chroma(greenish):
     assert np.abs(yuv_to_rgb(rgb_to_yuv(greenish)) - greenish).max() < 1e-5
     yuv = rgb_to_yuv(np.full((2, 2, 3), 0.5, np.float32))
@@ -79,7 +93,7 @@ def test_pyramid_collapse_reconstructs_input(shape):
 
 
 # -------------------------------------------------------------- fusion
-@pytest.mark.parametrize("space", ["yuv", "rgb", "lab"])
+@pytest.mark.parametrize("space", ["ycbcr", "yuv", "rgb", "lab"])
 def test_fusing_identical_images_returns_that_image(greenish, space):
     out, weights = multiscale_fusion([greenish] * 3, space=space)
     assert np.abs(out - greenish).max() < 1e-3
@@ -95,3 +109,4 @@ def test_fusion_prefers_input_with_structure(greenish):
 def test_fusion_rejects_unknown_colour_space(greenish):
     with pytest.raises(ValueError):
         multiscale_fusion([greenish] * 2, space="hsv")
+

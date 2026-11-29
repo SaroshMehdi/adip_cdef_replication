@@ -10,9 +10,10 @@ Eq. 14 at every level) except three equations whose printed form contradicts
 the sentence next to them; those follow the sentence (see README.md):
 Eq. 7's kernel, Eq. 10's constants and Eq. 11's normalisation.
 
-RGB and Lab are the alternatives in the paper's ablation (Table IV). It gives
-no weight definitions for them, so RGB uses Mertens et al.'s and Lab (scaled
-by 1/100) uses the YUV ones.
+The default config fuses in YCbCr as MATLAB defines it (the authors' code),
+with the same luma/chroma measures as YUV. RGB and Lab are the alternatives in
+the paper's ablation (Table IV). It gives no weight definitions for them, so
+RGB uses Mertens et al.'s and Lab (scaled by 1/100) uses the YUV ones.
 """
 import math
 

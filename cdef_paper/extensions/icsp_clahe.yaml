@@ -1,0 +1,9 @@
+# Ablation: the proposed method (icsp_mlle.yaml) with CLAHE in place of MLLE's local contrast step,
+# same position and channel. See clahe_output.yaml for the settings.
+base: icsp_luminance.yaml
+local_contrast:
+  at: output
+  method: clahe
+  tiles: 8
+  clip_limit: 0.01
+  nbins: 256

@@ -1,5 +1,5 @@
-"""Colour space conversions: CIELab for colour compensation, YUV (and Lab, RGB
-for the ablation) for the fusion."""
+"""Colour space conversions: CIELab for colour compensation; YCbCr or YUV (and
+Lab, RGB for the ablation) for the fusion."""
 import numpy as np
 
 # ---------------------------------------------------------------- CIELab
@@ -69,6 +69,29 @@ def yuv_to_rgb(img):
     return img @ YUV_TO_RGB.T
 
 
+# ---------------------------------------------------------------- YCbCr
+# BT.601 YCbCr with the studio-range offsets, as MATLAB's rgb2ycbcr for images
+# in [0, 1]: Y in [16, 235] / 255, Cb and Cr in [16, 240] / 255 centred on 128 / 255.
+RGB_TO_YCBCR = np.array(
+    [
+        [65.481, 128.553, 24.966],
+        [-37.797, -74.203, 112.0],
+        [112.0, -93.786, -18.214],
+    ],
+    dtype=np.float64,
+) / 255.0
+YCBCR_OFFSET = np.array([16.0, 128.0, 128.0]) / 255.0
+YCBCR_TO_RGB = np.linalg.inv(RGB_TO_YCBCR)
+
+
+def rgb_to_ycbcr(img):
+    return (np.asarray(img, np.float64) @ RGB_TO_YCBCR.T + YCBCR_OFFSET).astype(np.float32)
+
+
+def ycbcr_to_rgb(img):
+    return ((np.asarray(img, np.float64) - YCBCR_OFFSET) @ YCBCR_TO_RGB.T).astype(np.float32)
+
+
 # ------------------------------------------------- fusion colour spaces
 def rgb_to_lab_unit(img):
     """CIELab divided by 100, so L is in [0, 1] like Y."""
@@ -92,9 +115,11 @@ def lab_raw_to_rgb(img):
     return lab_to_rgb(np.asarray(img, np.float64))
 
 
-# Name -> (forward, backward) conversion for the fusion. The paper fuses in
-# YUV; RGB and Lab are the alternatives compared in its ablation (Table IV).
+# Name -> (forward, backward) conversion for the fusion. The paper says YUV;
+# the authors' code fuses in MATLAB's YCbCr. RGB and Lab are the alternatives
+# compared in its ablation (Table IV).
 FUSION_SPACES = {
+    "ycbcr": (rgb_to_ycbcr, ycbcr_to_rgb),
     "yuv": (rgb_to_yuv, yuv_to_rgb),
     "lab": (rgb_to_lab_unit, lab_unit_to_rgb),
     "lab_raw": (rgb_to_lab_raw, lab_raw_to_rgb),

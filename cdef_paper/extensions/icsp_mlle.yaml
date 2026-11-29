@@ -1,0 +1,18 @@
+# The proposed extension of CDEF (not in CDEF): both extensions together.
+# - Luminance compensation: ICSP's illumination step (icsp_luminance.yaml) in
+#   place of BIMEF, the "simple light enhancement method" CDEF adopts (CDEF
+#   Sec. IV-B notes that some modules "directly adopt general methods").
+# - MLLE's locally adaptive contrast enhancement on the fused output, as in
+#   MLLE (mlle_output.yaml).
+# The local_contrast section repeats mlle_output.yaml, since a config has a
+# single base.
+base: icsp_luminance.yaml
+
+local_contrast:
+  at: output                 # as in MLLE
+  block: 25                  # MLLE Sec. IV-A
+  beta: 2.0                  # MLLE Eq. 13
+  spread: std                # matched the authors' code better than Eq. 11's variance
+  refine: true               # MLLE Eq. 14 (guided filter)
+  gf_radius: 4               # not given in MLLE
+  gf_eps: 0.001              # not given in MLLE

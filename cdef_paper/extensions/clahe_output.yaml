@@ -1,0 +1,11 @@
+# Ablation: CLAHE instead of MLLE's locally adaptive contrast enhancement, at the same position
+# (the fused output) and on the same channel (CIELAB L*). Answers "why MLLE's step and not CLAHE?".
+# Zuiderveld, Graphics Gems IV, 1994; settings are the scikit-image / MATLAB adapthisteq defaults,
+# not tuned.
+base: ../config.yaml
+local_contrast:
+  at: output
+  method: clahe
+  tiles: 8                   # 8 x 8 grid (adapthisteq default)
+  clip_limit: 0.01           # adapthisteq default
+  nbins: 256                 # adapthisteq default

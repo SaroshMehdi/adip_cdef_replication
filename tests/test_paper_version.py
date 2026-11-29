@@ -76,3 +76,4 @@ def test_default_config_keeps_the_paper_fusion_constants():
     cfg = load_config()
     assert cfg["methods"] == {"luminance": "code", "ide": "code"}
     assert cfg["fusion"]["eps"] == 0.1 and cfg["fusion"]["exponents"] == [1.0, 1.0, 1.0, 1.0]
+    assert cfg["fusion"]["space"] == "ycbcr"
