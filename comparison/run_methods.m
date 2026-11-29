@@ -1,4 +1,4 @@
-function run_methods(methods, list)
+function run_methods(methods, list, outname, shard, nshards)
 % Run other methods' published MATLAB code on the figure images
 % (comparison/figure_images.csv) and save PNGs to outputs/cmp_<method>/<dataset>/.
 % Each method is called the way its own demo script calls it, with the
@@ -20,14 +20,18 @@ M = struct( ...
 if nargin < 1, methods = fieldnames(M)'; end
 if nargin < 2, list = 'figure_images.csv'; end
 jobs = readcell(fullfile(root, 'comparison', list), 'Delimiter', ',');
+if nargin < 3, outname = ''; end             % output folder name instead of cmp_<method>
+if nargin < 5, shard = 1; nshards = 1; end   % split the list over several MATLAB processes
+jobs = jobs(shard:nshards:end, :);
 for m = methods
     name = m{1}; spec = M.(name); folder = spec{1}; fn = spec{2};
     addpath(folder, fullfile(root, 'comparison'));
     if strcmp(name, 'hfm'), cd(fullfile(repos, 'HFM')); end  % HFM adds its own subfolder relative to its folder, as main.m runs
-    log = fopen(fullfile(root, 'comparison', ['log_', name, '.txt']), 'w');
+    folder_name = ['cmp_', name]; if ~isempty(outname), folder_name = outname; end
+    log = fopen(fullfile(root, 'comparison', sprintf('log_%s_%d.txt', folder_name, shard)), 'w');
     for j = 1:size(jobs, 1)
         [~, stem] = fileparts(jobs{j, 2});
-        out_dir = fullfile(root, 'outputs', ['cmp_', name], jobs{j, 1});
+        out_dir = fullfile(root, 'outputs', folder_name, jobs{j, 1});
         if ~exist(out_dir, 'dir'), mkdir(out_dir); end
         target = fullfile(out_dir, [stem, '.png']);
         if exist(target, 'file'), continue; end

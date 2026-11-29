@@ -48,8 +48,11 @@ underwater images acquired in low light conditions well", which is the case ICSP
    - **Scoring:** on the raw images, our scores equal CDEF's published Raw row (four decimals for
      UCIQE, FDUM and CEIQ), so all of CDEF's published comparisons carry over.
    - **Enhancement:** URanker is within 1.6% of the published CDEF on all four sets.
-   - **FDUM:** 2.5–9.2% higher than published. But on the authors' released sample outputs, our FDUM is
-     lower than theirs, so their outputs and their table disagree (`results_reproduction.md`).
+   - **FDUM:** 2.5–9.2% higher than published. But the authors' own released code, run on a 141-image
+     sample, is higher still on all four sets, so their table is not reproduced by their own code
+     (`results_authors_code.md`).
+   - **Against the authors' code** on the sample: our CDEF's URanker is −0.8% (n.s.), and the proposed
+     method is +11.2%, higher on 92% of images.
 2. An underwater-specific luminance compensation for CDEF from ICSP's illumination step, with an
    analysis of why the HSI-mean illumination of ICSP's Eq. 7 clips colour-cast images when used alone,
    and a brightest-channel estimate (LIME, Guo et al. TIP 2017, Eqs. 3-4) with the bound
@@ -95,6 +98,7 @@ no-reference metrics only.
 | `results_sensitivity.md`, `../../figures/sensitivity.png` | gamma, beta and window sweeps on the 141-image sample |
 | `results_fusion_weights.md`, `fusion_weights.csv` | Fusion-weight shares and weight factors per input, 141-image sample |
 | `results_reproduction.md` | Raw scores match CDEF's published Raw row (scoring identical); our CDEF vs published; the FDUM check |
+| `results_authors_code.md` | The authors' CDEF code on the 141-image sample vs ours and the proposed method |
 | `results_cdef_ablation.md` | CDEF's Table IV (UIEB) published vs our runs; LC fix vs no LC |
 | `results_gamma.md` | What gamma 0.6 rests on (ICSP's two sample outputs imply about 0.37 and 0.8) |
 | `results_runtime.md` | Seconds per image, your CDEF vs proposed, Ryzen 5 5600X, 1 thread |

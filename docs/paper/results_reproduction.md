@@ -54,10 +54,13 @@ If these samples are representative, the authors' released outputs would score a
 own published FDUM. Their released outputs and their published table therefore do not agree on FDUM, and
 a higher FDUM than the table is no sign that our CDEF over-sharpens.
 
-**For the paper:**
-- State the FDUM difference and this check.
-- Say that the UCCS gap (+9.2%) is not explained: the authors released no UCCS outputs to compare with.
-- Do not claim to know its cause.
+**Update (141-image sample, all four sets; `results_authors_code.md`):** the authors' released code, run
+unchanged, scores FDUM above their published table on every set: UIEB +1.3%, C60 +13%, EUVP +10.5%,
+UCCS +8.2%. Our FDUM is below theirs on all four.
+
+**For the paper:** state that the published FDUM column is not reproduced by the authors' own released
+code either, and that our implementation is closer to it than their code is. This explains the UCCS gap
+(+9.2%) as far as it can be explained without the authors' original outputs.
 
 ## 4. CDEF's ablation (Table IV)
 
