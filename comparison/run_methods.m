@@ -1,4 +1,4 @@
-function run_methods(methods)
+function run_methods(methods, list)
 % Run other methods' published MATLAB code on the figure images
 % (comparison/figure_images.csv) and save PNGs to outputs/cmp_<method>/<dataset>/.
 % Each method is called the way its own demo script calls it, with the
@@ -15,9 +15,11 @@ M = struct( ...
   'mcla',   {{[fullfile(repos, 'MCLA_code'), pathsep, fullfile(root, 'comparison', 'shims')], @(im, p) MCLA(im)}}, ...
   'hfm',    {{fullfile(repos, 'HFM', 'functions'), @(im, p) HFM(double(im) / 255)}}, ...
   'wwpf',   {{fullfile(repos, 'WWPF_code', 'unzipped', '2023-WWPE', 'Method'), @(im, p) uint8(WWF(AMCC(im)))}}, ...
-  'icsp',   {{genpath(fullfile(repos, 'ICSP')), @icsp}});
+  'icsp',   {{genpath(fullfile(repos, 'ICSP')), @icsp}}, ...
+  'cdef_authors', {{[fullfile(repos, 'CDEF', 'lib'), pathsep, fullfile(repos, 'CDEF', 'EF'), pathsep, fullfile(repos, 'CDEF', 'IDE')], @(im, p) cdef_authors(im)}});
 if nargin < 1, methods = fieldnames(M)'; end
-jobs = readcell(fullfile(root, 'comparison', 'figure_images.csv'), 'Delimiter', ',');
+if nargin < 2, list = 'figure_images.csv'; end
+jobs = readcell(fullfile(root, 'comparison', list), 'Delimiter', ',');
 for m = methods
     name = m{1}; spec = M.(name); folder = spec{1}; fn = spec{2};
     addpath(folder, fullfile(root, 'comparison'));
