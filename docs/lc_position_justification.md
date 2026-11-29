@@ -25,20 +25,35 @@ not "MLLE".
 ## 2. Why not as a separate fusion input (the Ancuti design)
 
 Ancuti et al. (IEEE TIP 27(1), 2018) add detail by deriving a sharpened image as one fusion input.
-That works in their method because each input's weight is the **sum** of its contrast, saliency
-and saturation maps ("an aggregated weight map W_k is first obtained by summing up the three ...
-weight maps"), so a sharper input wins on contrast alone.
+CDEF's weight is the product of contrast (|Laplacian of Y|), saturation, saliency and exposure (CDEF
+Eqs. 7-11, after Mertens et al.). What decides an input's weight is measured on the 141-image sample,
+main code unchanged (`docs/paper/results_fusion_weights.md`, `scripts/fusion_weights.py`):
 
-CDEF's weight is the **product** of contrast, saturation, saliency and exposure (CDEF Eqs. 7-11,
-after Mertens et al.), so an input that is weak on any one measure loses everywhere. Local
-contrast changes only L*, so an extra input LC(base) keeps the low saturation and saliency of the
-tone-mapped images and gets little weight. Measured (main code unchanged, sample run):
+| Input | Weight share (4 inputs) | Weight share (with F5) | Contrast / base | Saliency / base |
+|---|---|---|---|---|
+| F1 (statistic TM) | 15.3% | 13.0% | | |
+| F2 (gray-world TM) | 12.8% | 10.8% | | |
+| F3 (CBM) | 36.9% | 31.9% | 2.88 | 1.74 |
+| F4 (IDE) | 35.0% | 31.0% | 1.83 | 1.84 |
+| F5 = MLLE step on the base | - | 13.4% | 1.20 | 1.10 |
 
-- Fusion-weight share in your CDEF (25 images): F1 16%, F2 12%, F3 (CBM) 35%, F4 (IDE) 36%.
-- With LC(base) as a fifth input it gets 11-16% of the weight (6 images); outputs move by 0.007
-  (mean |change|, 0-1 scale) and no metric changes by more than 2.5% (table below).
+The base is F1 if the image is greenish, else F2. Saturation is the same for every input (ratio 1.00),
+and exposure differs by less than 15%.
 
-So in CDEF, contrast added beside the colour-strong inputs is discarded by the fusion.
+- **Contrast and saliency decide the weights.** CBM and IDE sharpen fine detail and raise the
+  pixel-scale Laplacian (the contrast weight) about 3x and 2x. MLLE's step works on a 25-pixel window,
+  caps its gain at 2 and is smoothed by a guided filter, so it raises it by only 20%.
+- **F5 therefore gets about the weight of the image it comes from** (13.4%, against 12.4–13.5% for the
+  base), not the weight of the detail inputs.
+- **The output barely changes:** mean |change| 0.007 on a 0–1 scale, at most 0.030.
+
+So in CDEF the fusion favours the inputs with the strongest pixel-scale detail, and a mid-scale contrast
+step does not compete with CBM and IDE as a separate input.
+
+An earlier draft said F5 loses because the weight is a product and F5 "keeps the low saturation and
+saliency of the tone maps". The measurement does not support the saturation part, and the product form
+is not the cause. Whether F5 would get more weight if the weights were summed, as Ancuti et al. do, was
+not tested. Do not write that comparison as a finding.
 
 ## 3. Where the F1/F2 enhancement acts
 

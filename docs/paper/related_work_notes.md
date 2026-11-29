@@ -23,12 +23,12 @@ Abstract-level reading only where marked "(abstract)": read the full paper befor
 
 - **Ancuti et al.** (CVPR 2012, `ancuti2012fusion`; TIP 2018, `ancuti2018color`): two inputs from a
   white-balanced image, gamma-corrected and sharpened; weights (Laplacian contrast, saliency, saturation)
-  are **summed** per input. Key contrast to CDEF's product weights (our Sec. V).
+  are **summed** per input (CDEF multiplies them; we did not test whether this changes the outcome).
 - **WFAC** (Zhang et al., TCSVT 2025, doi:10.1109/TCSVT.2025.3545595) (abstract): fuses a globally and a
   **locally** contrast-enhanced image, the local one from local mean and variance ("rapid integration
   statistical strategy", i.e. MLLE-style), with wavelet decomposition fusion. **Closest prior work to our
   local-contrast extension; must be cited and distinguished**: WFAC builds the fusion around the contrast
-  inputs, while we show that in CDEF's product-weight pyramid fusion an L-only local-contrast input gets
+  inputs, while we show that in CDEF's fusion, whose weights favour pixel-scale detail, a mid-scale local-contrast input gets
   little weight, and add the step after the fusion instead.
 - **Complementary advantage fusion of global and local contrast** (Zhou et al., Comput. Electr. Eng. 2023, `zhou2023complementary`,
   doi:10.1016/j.compeleceng.2023.108990): earlier version of the same idea (no abstract retrieved).

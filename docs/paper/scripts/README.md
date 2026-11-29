@@ -12,3 +12,6 @@ Run from the project root, after `run_dataset` and the metric scoring have produ
 | `post_local_contrast.py` | applies an output-position local contrast config to saved outputs (CLAHE versions) |
 | `clahe_stats.py` | `docs/paper/results_clahe.md` (tables and tests; keeps the hand-written notes from "## Artifacts" on) |
 | `clahe_figs.py` | `figures/clahe_vs_mlle.jpg` |
+| `fusion_weights.py` | `docs/paper/results_fusion_weights.md`, `fusion_weights.csv` |
+| `cdef_ablation_table.py` | `docs/paper/results_cdef_ablation.md` |
+| `pipeline_figure.py` | `figures/pipeline.pdf`, `figures/pipeline.png` (draft) |

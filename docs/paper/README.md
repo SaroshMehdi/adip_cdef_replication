@@ -44,17 +44,24 @@ underwater images acquired in low light conditions well", which is the case ICSP
 ### Contributions (draft)
 
 1. A faithful, documented reimplementation of CDEF, with every ambiguity in the paper resolved and
-   stated (misprinted Eqs. 7, 10, 11; settings taken from the authors' code). Against the published
-   scores: URanker within 1.6% on all four benchmarks; the other metrics within 3.4%, except FDUM on
-   UCCS (+9.2%), which needs an explanation.
+   stated (misprinted Eqs. 7, 10, 11; settings taken from the authors' code).
+   - **Scoring:** on the raw images, our scores equal CDEF's published Raw row (four decimals for
+     UCIQE, FDUM and CEIQ), so all of CDEF's published comparisons carry over.
+   - **Enhancement:** URanker is within 1.6% of the published CDEF on all four sets.
+   - **FDUM:** 2.5–9.2% higher than published. But on the authors' released sample outputs, our FDUM is
+     lower than theirs, so their outputs and their table disagree (`results_reproduction.md`).
 2. An underwater-specific luminance compensation for CDEF from ICSP's illumination step, with an
    analysis of why the HSI-mean illumination of ICSP's Eq. 7 clips colour-cast images when used alone,
    and a brightest-channel estimate (LIME, Guo et al. TIP 2017, Eqs. 3-4) with the bound
    I_c * B^gamma / B^ <= 1.
-3. An analysis of where local contrast can enter CDEF: its fusion weight is a product of four measures
-   (unlike Ancuti et al.'s sum), so an input that only raises lightness contrast is discarded; enhancing
-   before CBM/IDE is amplified into clipped highlights; the output position keeps highlights. Supported
-   by a position ablation (Sec. 5).
+3. An analysis of where local contrast can enter CDEF:
+   - **Fusion weights.** CDEF's weights favour pixel-scale detail: CBM and IDE raise the contrast
+     factor about 3x and 2x and together take 72% of the weight. A mid-scale local contrast step added
+     as a fifth input raises it by only 20% and gets the weight of a tone-mapped input (13%).
+   - **Before CBM/IDE.** Enhancing there is amplified into clipped highlights.
+   - **On the output.** Highlights are kept.
+
+   Supported by a weight analysis (141 images) and a position ablation (Sec. 5).
 4. Evaluation on UIEB, C60, EUVP and UCCS (1,765 images) with five no-reference metrics, an ablation of
    each extension, per-image win rates and significance tests, and an artifact audit (blown highlights,
    colour shifts) reported as limitations.
@@ -67,7 +74,7 @@ underwater images acquired in low light conditions well", which is the case ICSP
 | II. Related work | A. Physics-based restoration; B. Non-physical enhancement and fusion; C. Illumination / Retinex (low-light and underwater); D. Local contrast enhancement; E. Learning-based UIE; F. No-reference underwater IQA | See Sec. 6 |
 | III. CDEF overview and reproduction | Pipeline (LC, CC, F1-F4, fusion); ambiguities resolved; reproduction table vs paper | README.md, `results/scores`, Table "your CDEF vs paper" |
 | IV. Proposed extensions | A. ICSP illumination as LC (Eqs. 7-9, 14, 16-17; L0 term inactive at omega <= 0; gamma); B. brightest-channel fix and bound; C. MLLE local contrast on the output | `luminance_icsp.py`, `local_contrast.py` docstrings; Fig: 909_img_ clipping |
-| V. Analysis of the local-contrast position | Weight product vs sum; weight shares (F3+F4 ~70%); fifth-input test; base-only test (78%); position ablation table; highlight clipping | `docs/lc_position_justification.md`, `figures/lc_position_*.jpg`, `figures/f5_sample.jpg` |
+| V. Analysis of the local-contrast position | Weight shares and the factors behind them (contrast, saliency); fifth-input test; base-only test (78%); position ablation table; highlight clipping | `docs/lc_position_justification.md`, `figures/lc_position_*.jpg`, `figures/f5_sample.jpg` |
 | VI. Experiments | Settings; comparison with other methods (qualitative, quantitative); 2x2 ablation; sensitivity (gamma, beta, block); significance tests; runtime | `results_*.md`; visual comparison runs and runtime to do |
 | VII. Limitations | Cyan water from the LC fix (20/1,765), and URanker rewarding it on C60 579; whitened EUVP sand (13 images); CDEF's own cyan/pink blotches | `results_audit.md`, `figures/final_audit_*.jpg` |
 | VIII. Conclusion | | |
@@ -86,6 +93,11 @@ no-reference metrics only.
 | `results_comparison.md` | CDEF's published Tables I-II plus our reproduction and the proposed method |
 | `results_audit.md`, `audit_full.csv` | Artifact audit (blown, crushed, cyan, brightness) |
 | `results_sensitivity.md`, `../../figures/sensitivity.png` | gamma, beta and window sweeps on the 141-image sample |
+| `results_fusion_weights.md`, `fusion_weights.csv` | Fusion-weight shares and weight factors per input, 141-image sample |
+| `results_reproduction.md` | Raw scores match CDEF's published Raw row (scoring identical); our CDEF vs published; the FDUM check |
+| `results_cdef_ablation.md` | CDEF's Table IV (UIEB) published vs our runs; LC fix vs no LC |
+| `results_gamma.md` | What gamma 0.6 rests on (ICSP's two sample outputs imply about 0.37 and 0.8) |
+| `results_runtime.md` | Seconds per image, your CDEF vs proposed, Ryzen 5 5600X, 1 thread |
 | `results_clahe.md` | CLAHE vs MLLE's step at the output, 371-image sample, with noise and clipping |
 
 **Headline results (proposed vs your CDEF, URanker):**
@@ -104,6 +116,17 @@ no-reference metrics only.
   CDEF names UNTV as a case where the metrics disagree with visual quality and argues (Fig. 8) that
   "mis-vivid colors improve the values of UCIQE and FDUM".
 
+**Evidence for gap 1** (`results_cdef_ablation.md`, UIEB, paired against "w/o LC"):
+- BIMEF (your CDEF) raises URanker by only 2.6% over no luminance compensation, and helps on 63% of
+  images.
+- The LC fix raises it by 5.8% and helps on 83% (p < 1e-90).
+
+This is the quantitative form of CDEF's own remark that a general module could be improved.
+
+**CDEF's Table IV is not reproduced row by row.** The full model matches, but "w/o IDE" and the
+"MEF" rows score 7–17% higher in URanker than published, and "w/o TM" scores 11% lower. CDEF does not
+say how each module was removed. Do not present a Table IV reproduction; use our own 2x2 ablation.
+
 **Each extension adds to the other:**
 - The proposed method beats the LC fix alone on URanker on 89–100% of images.
 - It beats local contrast alone on 69–80% (all p < 0.01).
@@ -117,11 +140,34 @@ no-reference metrics only.
 | 2x2 ablation + significance | done (`results_ablation.md`) |
 | Artifact audit, proposed method | done (`results_audit.md`): mean blown 2.19% vs your CDEF's 2.28%; 13 EUVP images with 5 or more points more blown; about 20 images with cyan water from the LC fix |
 | Position ablation (F1/F2, base only, F5, output), sample | done; F1/F2 also full |
-| Comparison with other methods | published numbers tabulated (`results_comparison.md`). To do (user): run the methods on the same images for visual comparisons, and recompute at least a few to check that the published numbers are comparable to our scoring |
+| Comparison with other methods | published numbers tabulated (`results_comparison.md`). Comparability confirmed: our raw-image scores equal CDEF's published Raw row (`results_reproduction.md`). To do (user): run some of the methods for the visual comparison figure |
 | Sensitivity: gamma, beta, window | done on the sample (`results_sensitivity.md`); values kept fixed |
 | CLAHE at the output position | **not in the paper (user decision, 2026-11-29); kept for the review response.** Done on a 371-image sample (`results_clahe.md`): CLAHE scores higher on all five metrics but amplifies JPEG blocks and noise in flat water. Do not write that MLLE's step is better than other local contrast methods |
-| Runtime | to do |
+| Runtime | done (`results_runtime.md`): proposed 5–10% slower than your CDEF on UIEB/C60, slightly faster on EUVP/UCCS |
 | Downstream task (keypoint matching, as Ancuti 2018 and MLLE do) | optional |
+
+## 4c. Before writing: what is still open (2026-11-29)
+
+| Item | Who | Notes |
+|---|---|---|
+| Visual comparison with other methods | user | Published scores are directly comparable (`results_reproduction.md`); only output images for a figure are missing |
+| Full text of WFAC, PBPE, Hu et al. 2024, VCU-Net, ICIP 2022 limits paper | user | Only abstracts read. Get them through the university login or put the PDFs in `docs/`. WFAC matters most |
+| Reword the gamma comment in `cdef_paper/luminance_icsp.py` (lines 27-29) | ask | It still says gamma 0.5-0.6 matched ICSP's outputs; it does not (`results_gamma.md`) |
+| Paper figures | | Draft pipeline (`figures/pipeline.pdf`). Still to make clean versions of: LC fix clipping (909_img_, mean vs brightest channel), position analysis, comparison, failure cases (`figures/final_audit_*`) |
+| JOE logistics | user | Author list, ORCID for each author, AI-use disclosure, code/data availability statement |
+| Downstream test (keypoint matching) | optional | Would support JOE's "engineering analysis" |
+| Clean-up of unused outputs | ask | `outputs/ext_mlle_output` (variance, outdated), CLAHE folders, `results/scores/ext_clahe_output_UIEB/` (partial) |
+
+## 4b. Datasets (as used; counted 2026-11-29)
+
+| Set | Folder | Images | Format | Size (H x W) | Notes |
+|---|---|---|---|---|---|
+| UIEB | `data/UIEB/raw` | 890 | PNG | 159-1450 x 225-2180 (median 480 x 664; 289 distinct sizes) | Li et al. TIP 2020; references not used (no full-reference metrics) |
+| C60 | `data/UIEB/challenging` | 60 | PNG | 194-1124 x 259-2000 (median 720 x 1280) | UIEB's challenging set, no references |
+| EUVP | `data/EUVP/test_samples/Inp` | 515 | JPEG | 256 x 256 | Islam et al. RA-L 2020, test samples; confirmed as CDEF's set by its raw scores (`data/README.md`); Kaggle mirror, CC0 |
+| UCCS | `data/UCCS` | 300 | JPEG | 300 x 400 | Liu et al. TCSVT 2020 (RUIE); 100 each blue, green, blue-green |
+
+All images are processed at their original resolution, as in CDEF.
 
 ## 5. Questions reviewers are likely to ask
 
@@ -131,9 +177,9 @@ no-reference metrics only.
 - *Is URanker being gamed?* No parameter was tuned on it: every value is from a paper, the authors' code,
   or a stated metric-free rule; the position was chosen against the higher URanker; an artifact audit is
   reported.
-- *Why gamma 0.6?* Not in ICSP; matched the brightness of the authors' sample outputs. The sweep
-  (`results_sensitivity.md`) shows URanker flat from 0.2 to 0.8 (+11.5% to +12.3%), while lower gamma
-  brightens the set (median L* 57.2 at 0.2 vs 53.4 for your CDEF); 0.6 keeps CDEF's brightness (54.2).
+- *Why gamma 0.6?* Not in ICSP, and **not** a match to ICSP's outputs: its two sample images imply
+  gamma of about 0.37 and 0.8 (`results_gamma.md`). Present it as a free parameter inside that range and show
+  the sweep (`results_sensitivity.md`): URanker is flat from 0.2 to 0.8, and 0.6 keeps CDEF's brightness.
 - *Why MLLE's local contrast and not CLAHE?* Not raised in the paper. If a reviewer asks: `results_clahe.md`
   and the crops (`figures/clahe_vs_mlle*`). CLAHE wins on every no-reference metric; the answer is the visible
   block/noise amplification in flat water, which MLLE's guided filter (Eq. 14) suppresses.
