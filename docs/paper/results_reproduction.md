@@ -63,3 +63,37 @@ a higher FDUM than the table is no sign that our CDEF over-sharpens.
 
 See `results_cdef_ablation.md`. The full model matches; several ablation rows do not, and CDEF does not
 say how each module was removed.
+
+## 5. The cyan blotches come from Eq. 2; the authors' code never applies it (2026-11-29)
+
+Our CDEF shows pale cyan-white blotches in bright sand and water (e.g. EUVP test_p158_, test_p98_,
+test_p494_, UIEB 479_img_). The authors' code, run on the same image, does not
+(`figures/where_it_differs.jpg`). Traced stage by stage on EUVP test_p158_:
+
+1. **BIMEF output:** the same in both (mean difference 0.002). In bright sand it has already clipped
+   green and blue to 1, while red stays near 0.6 (cyan-white).
+2. **Colour compensation (Eqs. 1–2):** ours leaves those pixels uncompensated. That is what Eq. 2 asks:
+   M = 0 where the mean intensity is above 0.85, to keep light sources. So they stay cyan (2.5% of
+   pixels). The authors' code compensates them, and they turn neutral (0%).
+3. **Why:** a bug in `lib/color_correct_3C.m`:
+
+   ```matlab
+   im_gray(im_gray>0.85) = 0;
+   im_gray(im_gray<=0.85) = 1;
+   ```
+
+   The second line also sets the pixels just zeroed to 1, so the mask is 1 everywhere (checked in
+   MATLAB: [0.2 0.9; 0.86 0.5] becomes all ones). **The released code never applies Eq. 2.**
+4. **Test:** with the mask forced to 1, our pipeline reproduces the authors' result on this image. The
+   compensated image is within 0.003 of theirs, with no blotches in the output.
+
+**Consequences:**
+- **The blotches come from following Eq. 2 faithfully on top of BIMEF's clipping.** They are not in
+  the authors' released results, so the paper must not call them "CDEF's artifacts" without this
+  explanation. Earlier notes (`results_audit.md` item 5, `docs/lc_position_justification.md`) that
+  attribute them to CDEF need this caveat.
+- **The published scores were presumably made with the code's behaviour** (no mask).
+  `config.yaml` follows Eq. 2. Whether switching to the code's behaviour moves our scores closer to the
+  published ones is not yet tested.
+- **The LC fix removes these blotches** in such images (`figures/final_audit_most_blown.jpg`): the
+  brightest-channel illumination does not clip G and B the way BIMEF does.

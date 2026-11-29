@@ -56,7 +56,7 @@ count columns work the same way.
 
    Report this next to Li & Cavallaro (ICIP 2022) as evidence that the no-reference metrics, URanker
    included, can reward a colour shift.
-5. **Your CDEF's own posterised cyan/pink blotches** stay or change shape (UIEB 479_img_). In bright sand
+5. **(Update: these come from Eq. 2's highlight mask on top of BIMEF clipping; the authors' code has a bug that disables the mask, so its outputs do not show them. See `results_reproduction.md` Sec. 5.)** Your CDEF's own posterised cyan/pink blotches stay or change shape (UIEB 479_img_). In bright sand
    (EUVP test_p98_, test_p494_, test_p158_), the LC fix removes CDEF's cyan blotches but whitens the sand
    instead. Both are artifacts of the tone mapping and fusion, not of the local contrast step.
 6. **Brightness:** the median change is +0.4 L\*. The largest single change is +7.9 (EUVP test_p35_), and the
