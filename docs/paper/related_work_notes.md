@@ -43,7 +43,7 @@ Abstract-level reading only where marked "(abstract)": read the full paper befor
 ## C. Illumination and Retinex (the LC gap)
 
 - **LIME** (Guo, Li, Ling, TIP 2017, `guo2017lime`) (read in full): brightest-channel initial illumination
-  (Eq. 3), "guarantees that the recovery will not be saturated" (Eq. 4); designed for low-light photos.
+  (Eq. 2), "guarantees that the recovery will not be saturated" (leading into Eq. 3); designed for low-light photos.
 - **ICSP** (Hou et al., TCSVT 2024, `hou2024icsp`) (read in full): illumination channel sparsity prior
   for non-uniform illumination underwater images; variational Retinex with L0, constraint and gradient
   terms; NUID dataset (925 images). We use its illumination step only.

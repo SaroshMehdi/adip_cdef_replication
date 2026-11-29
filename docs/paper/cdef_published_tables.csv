@@ -1,5 +1,6 @@
 # Transcribed from CDEF (Yuan et al., IEEE JOE 50(4), 2025, doi:10.1109/JOE.2025.3591405), Tables I and II.
 # Published values as printed, not recomputed here. Dataset order: EUVP, UIEB, C60, UCCS.
+# Checked 2026-11-29: Fusion UIEB URanker 0.5386 is as printed in CDEF Table II (it equals Fusion UIEB FDUM; possibly a misprint in CDEF).
 method,group,metric,EUVP,UIEB,C60,UCCS
 Raw,raw,UCIQE,0.5498,0.5196,0.4800,0.4111
 Raw,raw,FDUM,0.4451,0.4470,0.2697,0.2065

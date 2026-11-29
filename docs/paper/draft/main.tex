@@ -1,0 +1,543 @@
+% First draft, revised after fact-checking (2026-11-29).
+% IEEE JOE review format: single column, double spaced, 12 pt, continuous line numbers.
+% The folder is self-contained (figures/ and references.bib are copied in by scripts/make_draft_assets.py);
+% compile with pdflatex + bibtex, e.g. on Overleaf.
+\documentclass[journal,onecolumn,12pt]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{setspace}
+\usepackage[running]{lineno}
+\graphicspath{{figures/}}
+\doublespacing
+\linenumbers
+
+\begin{document}
+
+\title{Underwater-Specific Illumination and Locally Adaptive Contrast for Color-Discrimination Multispace Exposure Fusion}
+
+\author{[Author names, affiliations and ORCID to be added]}
+
+\maketitle
+
+\begin{abstract}
+Fusion-based methods enhance underwater images without training data by blending several enhanced versions of
+the same image. A recent method of this kind combines color-tone analysis, luminance and color compensation,
+tone mapping, contour sharpening and dehazing in a multiscale exposure fusion, and its authors note that some of
+its modules are general-purpose methods. This paper extends it in two ways. First, its low-light luminance step
+is replaced by the illumination estimation of an underwater method designed for non-uniform illumination, with
+the initial illumination taken from the brightest color channel so that the relit image cannot exceed the valid
+range. Second, a locally adaptive contrast step is added to the fused output, so that the gain follows local
+contrast statistics. An analysis of the fusion weights and a comparison of positions explain this placement: as
+an extra fusion input the step receives the weight of a tone-mapped image, and before the sharpening and
+dehazing stages it is amplified into clipped highlights. The original method is reimplemented and checked against
+its published scores and its released code. On four test sets with 1,765 underwater images, the extended method
+raises a learned ranking-based quality score by 7.2 to 20.4 percent over the reimplementation, on 87 to 100
+percent of the images, and also exceeds the released code on a sample of 141 images; these differences are
+statistically significant. An audit of the outputs reports the failures, chiefly cyan water and whitened sand in
+a small share of images.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Underwater image enhancement, image fusion, illumination estimation, local contrast enhancement, Retinex.
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Introduction}
+
+Light is absorbed and scattered as it travels through water. Red light is attenuated fastest, so underwater
+images usually carry a green or blue cast; scattering adds a veil that lowers contrast, and in deep or turbid
+water, or under artificial light, the illumination is weak and uneven \cite{li2020uieb,mi2025vcunet}.
+Enhancement methods that need no training data make no assumption about a training distribution and need no
+labeled underwater data, which is scarce. Among them, fusion-based methods \cite{ancuti2012fusion,ancuti2018color}
+derive several enhanced versions of the input, each correcting one degradation, and blend them with weight maps
+that favor well-exposed, detailed and colorful regions.
+
+Yuan \emph{et al.} \cite{yuan2025cdef} proposed such a method, Color Discrimination multispace Exposure Fusion
+(CDEF). It classifies an image as bluish or greenish, compensates its luminance and color, builds four fusion
+inputs (two tone mappings, contour sharpening \cite{yuan2021cbm} and dehazing \cite{ju2021ide}) and fuses them
+with a multiscale exposure fusion in a luminance--chrominance space \cite{mertens2007exposure,wang2020detail}.
+Compared with nine traditional and six learning-based methods on four test sets, using no-reference metrics only,
+CDEF reports the highest URanker \cite{guo2023uranker} score on all four \cite{yuan2025cdef}.
+
+The authors point to where CDEF can be improved: ``some modules in our framework directly adopt general
+methods. By refining and optimizing these specific modules, we can potentially enhance the performance and
+effectiveness of our method even further'' \cite[Sec.~IV-B]{yuan2025cdef}. Two gaps follow from this and from
+CDEF's design.
+\begin{enumerate}
+\item \emph{Luminance.} CDEF compensates luminance with BIMEF \cite{ying2017bimef}, a method designed for
+low-light photographs. Underwater illumination is non-uniform for different reasons (depth, turbidity,
+artificial light), and methods designed for it exist \cite{hou2024icsp}.
+\item \emph{Local contrast.} CDEF's two tone mappings are global stretches. Its local stages sharpen contours
+(top-hat transforms) and remove haze according to an estimated transmission, but no stage adapts its gain to
+local contrast statistics, as locally adaptive contrast enhancement does \cite{zhang2022mlle}.
+\end{enumerate}
+
+This paper fills both gaps with existing, underwater-specific components and studies how they interact with
+CDEF's fusion. Its contributions are as follows.
+\begin{enumerate}
+\item A documented reimplementation of CDEF. On the raw images, its scoring reproduces CDEF's published UCIQE,
+FDUM and CEIQ to four decimals and CCF and URanker within 0.5\%, so the published scores of fifteen other methods
+can be compared directly; its outputs score within 1.6\% of the published CDEF on URanker. A check against the
+authors' released code finds that a bug in it disables the highlight mask of CDEF's Eq.~(2), and that, on a
+141-image sample, the released code scores FDUM above the published values on all four test sets.
+\item An underwater-specific luminance step: the illumination estimation of ICSP \cite{hou2024icsp}, with the
+initial illumination taken from the brightest channel, as in LIME \cite{guo2017lime}. We show that ICSP's
+intensity-based estimate, used alone, clips color-cast images (more than 1\% of the pixels in half of a
+141-image sample) and that the brightest-channel estimate provably bounds the relit image.
+\item A locally adaptive contrast step from MLLE \cite{zhang2022mlle} on the fused output, and an analysis of
+where such a step can enter a CDEF-type fusion, based on the fusion weights and a position comparison.
+\item An evaluation on 1,765 images of four test sets with five no-reference metrics, an ablation of each
+extension, paired significance tests, a comparison with fifteen published methods and with the authors' code,
+a sensitivity analysis and an artifact audit.
+\end{enumerate}
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Related Work}
+
+\subsection{Fusion-Based Enhancement}
+Ancuti \emph{et al.} introduced fusion for underwater enhancement \cite{ancuti2012fusion}; in their later version
+\cite{ancuti2018color}, a gamma-corrected and a sharpened version of a white-balanced image are blended with
+Laplacian-contrast, saliency and saturation weights on Laplacian and Gaussian pyramids. CDEF \cite{yuan2025cdef}
+follows this structure with four inputs and weights after Mertens \emph{et al.} \cite{mertens2007exposure} and
+Wang \emph{et al.} \cite{wang2020detail}. Recent fusion methods include TEBCF \cite{yuan2022tebcf}, HFM
+\cite{an2024hfm}, WWPF \cite{zhang2024wwpf} and PCFB \cite{zhang2024pcfb}, and, in this journal, a piecewise
+color balance with multiscale enhancement fusion \cite{liang2025pbpe} and a color-cast correction with luminance
+fusion \cite{hu2024colorcast}. Closest to our local-contrast extension, Zhang \emph{et al.} \cite{zhang2025wfac}
+fuse a globally and a locally contrast-enhanced image by wavelet decomposition, after an earlier fusion of global
+and local contrast by Zhou \emph{et al.} \cite{zhou2023complementary}. WFAC builds its fusion around these
+contrast inputs; we instead extend an existing fusion and examine whether a local-contrast input is used by it.
+
+\subsection{Illumination and Retinex}
+Retinex methods model an image as the product of illumination and reflectance. LIME \cite{guo2017lime} estimates
+the illumination from the brightest color channel and refines it with a structure prior; BIMEF
+\cite{ying2017bimef} fuses the input with a synthetic exposure. Both target low-light photographs. For underwater
+images, Zhuang \emph{et al.} \cite{zhuang2021bruie} propose a Bayesian Retinex model, and ICSP \cite{hou2024icsp}
+combines a Retinex decomposition with an underwater image formation model and estimates non-uniform
+illumination, reflectance and transmission with an illumination channel sparsity prior and gradient guidance.
+Artificial light on underwater vehicles adds a non-uniform component that existing enhancement methods do not
+model \cite{mi2025vcunet}.
+
+\subsection{Local Contrast Enhancement}
+MLLE \cite{zhang2022mlle} corrects color with a minimal-color-loss principle, then enhances lightness with local
+means and variances computed from integral images, capping the gain and refining the result with a guided filter
+\cite{he2013guided}, and finally balances the $a^*$ and $b^*$ channels. Its authors note that it ``still cannot
+handle the underwater images acquired in low light conditions well'' \cite{zhang2022mlle}, which is the case an
+illumination step addresses.
+
+\subsection{Physics-Based and Learning-Based Methods}
+Physics-based restoration inverts an image formation model, using priors such as the dark channel
+\cite{he2011dark} and underwater-specific priors and models \cite{song2018ulap,zhou2023mcla,xie2022untv}.
+Learning-based methods \cite{li2021ucolor,fu2022puie,guo2023uranker,cong2023pugan,huang2023semiuir,zhou2024hclr}
+are reviewed in \cite{cong2026survey}; we compare with them through CDEF's published scores.
+
+\subsection{Evaluation Without References}
+Real underwater images have no ground truth, and the references of UIEB were chosen among enhanced outputs
+\cite{li2020uieb}. CDEF evaluates with no-reference metrics only, since reference images are difficult to obtain
+\cite[Sec.~IV-A]{yuan2025cdef}: UCIQE \cite{yang2015uciqe}, FDUM \cite{yang2021fdum}, CEIQ \cite{yan2019ceiq},
+CCF \cite{wang2018ccf} and the learned, ranking-based URanker \cite{guo2023uranker}. No-reference measures do not
+reliably rate enhanced underwater images \cite{li2022limits}, and metrics with fixed weights may not suit diverse
+scenes \cite{wang2023domain}. CDEF itself argues that ``mis-vivid colors improve the values of UCIQE and FDUM''
+and that URanker agrees better with visual quality \cite[Fig.~8]{yuan2025cdef}. We follow CDEF's protocol, use
+URanker as the main metric and add an artifact audit.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{CDEF and Its Reimplementation}
+\label{sec:cdef}
+
+\subsection{Pipeline}
+Fig.~\ref{fig:pipeline} shows CDEF with our two changes. An image is classified as greenish if the mean of its
+green channel exceeds that of its blue channel, and as bluish otherwise \cite[Eq.~3]{yuan2025cdef}. Luminance
+is compensated with BIMEF \cite{ying2017bimef}. Color is compensated in CIELAB by subtracting a Gaussian-smoothed
+share of $a^*$ and $b^*$, with weights $(k_a,k_b)=(0.5,0.15)$ for greenish and $(1.0,0.3)$ for bluish images
+\cite[Eqs.~1,~3]{yuan2025cdef}; a mask $M$ sets the compensation to zero where the intensity $\bar I_c$
+exceeds 0.85, to preserve light sources \cite[Eq.~2]{yuan2025cdef}. The paper does not define $\bar I_c$; we read
+it as the mean of the three channels of the luminance-compensated image. Eq.~1 applies the Gaussian to the
+channels and the text applies it to the mask; we smooth both.
+Two tone mappings follow: a statistical stretch $F_1$ and a gray-world stretch $F_2$ \cite[Eqs.~4--6]{yuan2025cdef}.
+On the base image ($F_1$ if greenish, else $F_2$), contour bougie morphology \cite{yuan2021cbm} gives $F_3$ and
+image dehazing with an enhanced scattering model \cite{ju2021ide} gives $F_4$. The four inputs are fused with
+Laplacian and Gaussian pyramids; each weight map is the product of a contrast measure (absolute Laplacian of
+luma), a saturation measure, a saliency measure and an exposure measure \cite[Eqs.~7--14]{yuan2025cdef},
+normalized over the inputs and, in our reimplementation, scaled by a brightness term (below).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{pipeline.pdf}
+\caption{CDEF \cite{yuan2025cdef} (gray) and the two changes of this paper (orange): the luminance step is
+replaced by an underwater illumination estimate, and a locally adaptive contrast step is added to the fused
+output.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Reimplementation}
+We reimplemented CDEF in Python from the paper and the papers of the methods it uses, and documented every
+ambiguity. Where a printed equation contradicts the text beside it, the text is followed; for example, the
+printed Laplacian kernel of Eq.~7 sums to two and would respond to flat regions, the exposure parameters of
+Eq.~10 are those of Mertens \emph{et al.} \cite{mertens2007exposure}, which the text cites, and the normalization
+of Eq.~11 is made to sum to one, as the text requires. [Table of all deviations, including Eqs.~4 and 11, to be
+added as an appendix.] Several settings follow the authors' released code \cite{yuan2025cdefcode}, in some
+cases in place of a printed value: BIMEF's released settings (its paper prints a different smoothness weight),
+the dehazing module shipped with CDEF, the Gaussian of Eq.~1 with $\sigma=1$, unclipped contour-sharpening
+output, a $3\times3$ Gaussian blur before the saliency measure, a brightness term that scales each input's
+weight by its squared mean luma \cite{wang2020detail}, and fusion in the YCbCr space of MATLAB's
+\texttt{rgb2ycbcr} instead of the YUV the paper names. The fusion measures are taken on 8-bit values, the range
+to which Eq.~6 maps the tone-mapped images. The fusion keeps the paper's weight exponents of one and
+$\varepsilon_f=0.1$.
+
+\subsection{Reproduction}
+\label{sec:reproduction}
+Table~\ref{tab:reproduction} compares our scores with CDEF's. On the raw images, our UCIQE, FDUM and CEIQ equal
+the published values to four decimals on all four sets, and CCF and URanker agree within 0.5\%. The data and the
+metric code thus match those of CDEF, and the published scores of the other fifteen methods in
+\cite{yuan2025cdef} can be compared with ours. Our CDEF is within 1.6\% of the published URanker on every set;
+FDUM is 2.5--9.2\% higher than published.
+
+\begin{table}[t]
+\centering
+\caption{Reproduction. Published scores of CDEF \cite{yuan2025cdef} and ours, on the raw images and on CDEF's
+outputs, over all images of each set.}
+\label{tab:reproduction}
+\small
+\input{tab_reproduction.tex}
+\end{table}
+
+To locate the FDUM difference, we ran the authors' released MATLAB code \cite{yuan2025cdefcode}, unchanged, on a
+141-image sample (every 15th image of UIEB, every 3rd of C60, every 17th of EUVP and every 10th of UCCS). On this
+sample, the authors' code scores FDUM above their published full-set values on all four sets, and our
+reimplementation scores below the authors' code on all four. On URanker, ours differs from the authors' code by
+$-0.8\%$, which is not significant (two-sided Wilcoxon signed-rank test over the 141 images, $p=0.08$). As far
+as a sample can show, the published FDUM column is not reproduced by the released code either.
+
+The comparison also revealed a difference in the color compensation. The released code builds the highlight mask
+with the two lines \texttt{im\_gray(im\_gray>0.85) = 0;} and \texttt{im\_gray(im\_gray<=0.85) = 1;}. The second
+also selects the pixels just set to zero, so the mask is one everywhere and the light-source protection of Eq.~2
+is never applied. Our reimplementation applies Eq.~2. On the images we traced, where BIMEF has already clipped
+green and blue to one in bright sand, Eq.~2 then leaves these cyan-white pixels uncompensated, and they persist as
+pale cyan patches that the authors' outputs do not show (Fig.~\ref{fig:differs}, fifth row). On the 141-image
+sample, switching the mask off changes every metric of our CDEF by about 0.5\% or less, so we keep Eq.~2 as
+printed.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Proposed Extensions}
+
+\subsection{Underwater Illumination in Place of BIMEF}
+ICSP \cite{hou2024icsp} combines the Retinex decomposition $I_c = B\,R_c$ (its Eq.~8), with a single illumination
+$B$ shared by the three channels $c$, with an underwater image formation model (its Eq.~13), and estimates
+illumination, reflectance and transmission jointly. We use only its illumination estimation, with the reflectance
+fixed and no medium term; its reflectance, transmission and dehazing parts are not used, since CDEF has its own
+color and haze stages. ICSP's initial illumination is the brightest intensity in a patch
+\cite[Eq.~7]{hou2024icsp}. ICSP gives no patch size or smoothing; we use a $15\times15$ patch $\Omega(x)$, as in
+the dark channel prior \cite{he2011dark}, smooth the result with a guided filter \cite{he2013guided} (radius 15,
+$\epsilon_g=10^{-3}$, guided by $V$) and keep it at least as large as the intensity itself:
+\begin{linenomath*}
+\begin{equation}
+\hat B(x) = \min\Bigl(1,\, \max\bigl( \mathrm{GF}( \max_{y\in\Omega(x)} V(y) ),\; V(x),\; 10^{-3} \bigr)\Bigr).
+\label{eq:binit}
+\end{equation}
+\end{linenomath*}
+In ICSP's notation, our $\hat B$ is its local-maximum illumination; ICSP writes $\hat B$ for the intensity channel
+itself. The initial reflectance is $\hat R_c = I_c/\hat B$ (cf.\ \cite[Eq.~9]{hou2024icsp}). The illumination
+gradients are amplified where they are weak, $G = (1 + C)\nabla\hat B$ with
+$C = \eta\,\mathrm{Norm}(-\log_\sigma |\nabla\hat B|)$ \cite[Eqs.~16--17]{hou2024icsp}, and the refined
+illumination minimizes the illumination terms of ICSP's energy with the reflectance fixed at $\hat R$:
+\begin{linenomath*}
+\begin{equation}
+B = \arg\min_{B}\; \tfrac{1}{2}\sum_c \lVert I_c - B\,\hat R_c\rVert^2 + \tfrac{\alpha}{2}\lVert \nabla B - G\rVert^2,
+\label{eq:brefine}
+\end{equation}
+\end{linenomath*}
+with ICSP's $\alpha=67$, $\sigma=10$ and $\eta=2$. Eq.~\eqref{eq:brefine} is a linear system, which we solve by
+conjugate gradients started at $\hat B$ (at most 100 iterations, relative tolerance $10^{-4}$); $B$ is clipped to
+$[10^{-3},1]$. ICSP raises dark illumination with an $L_0$ term \cite[Eq.~14]{hou2024icsp} whose weight
+parameter $\varpi$ is initialized to $-15$ in its Algorithm~1 (its text recommends values from $-15$ to $-8$).
+Its update for the auxiliary variable of that term (its Eq.~23) assigns it the thresholded illumination whenever
+a test involving $\varpi$ passes, and for $\varpi\le 0$ the test always passes, so in our setting, with the
+reflectance fixed, the term does not change $B$. (ICSP reports that $\varpi$ visibly changes brightness in its
+full, jointly optimized model \cite[Sec.~IV-A]{hou2024icsp}; we did not reproduce that.) We therefore brighten
+with a gamma, as Retinex methods such as LIME do \cite{guo2017lime}, and relight the image as
+\begin{linenomath*}
+\begin{equation}
+O_c = I_c\, B^{\gamma} / \hat B .
+\label{eq:relight}
+\end{equation}
+\end{linenomath*}
+ICSP gives no $\gamma$, so it is a free parameter of this adaptation. We use $\gamma=0.6$. On the two sample
+images released with ICSP, matching the mean lightness of ICSP's full outputs (which include its other stages)
+requires $\gamma$ from below 0.3 to about 0.72 with the brightest channel used here (about 0.37 to 0.8 with ICSP's
+intensity channel); the two images disagree, and 0.6 lies inside either range. The sensitivity to
+$\gamma$ is reported in Section~\ref{sec:sensitivity}.
+
+\subsection{The Brightest Channel Bounds the Relit Image}
+ICSP takes $V$ in its Eq.~7 as the HSI intensity, the mean of R, G and B. Used without ICSP's reflectance stage,
+this estimate fails under a strong cast: the mean is far below the dominant channel, so $I_c/\hat B$ is well
+above one in that channel and \eqref{eq:relight} exceeds one wherever $(I_c/\hat B)\,B^\gamma>1$. On UIEB image
+909, whose green channel dominates, the relit green channel exceeds one on 97\% of the pixels; on the 141-image
+sample, 70 images have more than 1\% of such pixels and 36 more than 10\%. We take $V$ as the brightest channel,
+$V=\max_c I_c$, as LIME does \cite[Eq.~2]{guo2017lime}, which ``guarantees that the recovery will not be
+saturated'' \cite[Eq.~3]{guo2017lime}. Then $\hat B \ge \max_c I_c$ by \eqref{eq:binit}, and since $B\le 1$,
+\begin{linenomath*}
+\begin{equation}
+O_c = \frac{I_c}{\hat B}\,B^{\gamma} \le B^{\gamma} \le 1
+\end{equation}
+\end{linenomath*}
+for every channel and pixel: the relit image never leaves the valid range, and the three channels keep their
+ratios. On the 141-image sample, accordingly, no image has more than 1\% of its pixels above one, against 70 with
+the intensity channel.
+
+\subsection{Locally Adaptive Contrast on the Fused Output}
+We take MLLE's locally adaptive contrast enhancement \cite[Sec.~III-C-1]{zhang2022mlle} and apply it to the CIELAB
+lightness $L$ (scaled to $[0,1]$) of the fused output. $a^*$ and $b^*$ are kept: MLLE's color correction and its
+final $a^*b^*$ balance \cite[Sec.~III-C-2]{zhang2022mlle} are not used. For a $25\times25$ window around each
+pixel, the local mean $\mu$ and spread $s$ are computed with box filters (equivalent to MLLE's integral images,
+Eqs.~10--11), and the detail $L-\mu$ is amplified by the ratio of the global spread $s_G$ to the local one, capped
+at $\beta=2$ \cite[Eqs.~12--13]{zhang2022mlle}:
+\begin{linenomath*}
+\begin{equation}
+L' = \mu + \min\!\left(\frac{s_G}{s},\, \beta\right)(L-\mu) .
+\end{equation}
+\end{linenomath*}
+MLLE's Eq.~11 defines the spread as a variance; the authors' compiled code, run as a black box, matched the
+standard deviation better on every setting we tried [numbers to be added], so $s$ is the standard deviation.
+As in MLLE's Eq.~14, a guided filter, guided by the normalized result, suppresses amplified noise; MLLE gives no
+radius or $\epsilon_g$, and we use 4 and $10^{-3}$, without tuning. The window and $\beta$ are MLLE's. MLLE applies
+this step near the end of its pipeline; we apply it to the final image, for the reasons in the next section.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Where Local Contrast Enters the Fusion}
+\label{sec:position}
+
+Fusion-based methods usually add detail as a fusion input \cite{ancuti2018color}. In CDEF, local contrast could
+enter as a fifth input, on the tone-mapped images before sharpening and dehazing, or after the fusion. We
+analyze the fusion weights and compare the positions on the 141-image sample, all with CDEF's own luminance step
+(BIMEF).
+
+\subsection{Fusion Weights}
+Table~\ref{tab:weights} gives each input's share of the fusion weight, averaged over the 141 images, and the
+ratio of each weight factor to that of the base image. The weights favor fine detail: sharpening and dehazing
+raise the pixel-scale contrast factor about threefold and twofold and the saliency factor about 1.7--1.8-fold,
+and together hold 72\% of the weight. The saturation factor is the same for every input. The local contrast step,
+which works on a 25-pixel window, caps its gain and is smoothed by a guided filter, raises the contrast factor by
+only 20\%. Added as a fifth input, it receives 13.4\% of the weight, about the share of the tone-mapped image it is
+computed from, and changes the output by 0.007 on average (0--1 scale). In CDEF's fusion, this step, added as an
+input, does not compete with the sharpening and dehazing inputs.
+
+\begin{table}[t]
+\centering
+\caption{Fusion-weight share of each input (mean over the 141-image sample, interquartile range in parentheses)
+and the ratio of each weight factor to that of the base image (median over images). $F_5$ is the local contrast
+step applied to the base image and added as a fifth input.}
+\label{tab:weights}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Input & Share, 4 inputs & Share, 5 inputs & Contrast & Saturation & Saliency & Exposure \\
+\midrule
+$F_1$ (statistical tone map) & 15.3\% (13--16) & 13.0\% (11--14) & -- & -- & -- & -- \\
+$F_2$ (gray-world tone map) & 12.8\% (11--15) & 10.8\% (9--12) & -- & -- & -- & -- \\
+$F_3$ (contour sharpening) & 36.9\% (34--41) & 31.9\% (30--35) & 2.88 & 1.00 & 1.74 & 0.87 \\
+$F_4$ (dehazing) & 35.0\% (32--38) & 31.0\% (27--33) & 1.83 & 1.00 & 1.84 & 0.92 \\
+$F_5$ (local contrast) & -- & 13.4\% (12--15) & 1.20 & 1.00 & 1.10 & 0.96 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Position Comparison}
+Table~\ref{tab:position} applies the same local contrast step at each position. As a fifth input, it barely
+changes the result, as the weights predict. Applied to $F_1$ and $F_2$, it also enhances the base image from
+which sharpening and dehazing are computed; enhancing only that base reproduces 78\% of the change (median over
+images). Those stages then amplify the enhancement: detail and colorfulness rise more than at the output (FDUM
+$+5.9\%$ against $+1.1\%$, CCF $+10.1\%$ against $+6.8\%$), but so do clipped highlights (3.48\% of the pixels
+against 2.19\%, with 2.13\% for our CDEF on this sample). URanker is similar ($+10.4\%$ against $+8.7\%$). The
+$F_1$/$F_2$ position was our first choice, selected on a development set by URanker; after this comparison we
+moved the step to the output, where MLLE applies it and where it adds almost no clipped pixels, accepting a
+smaller gain in detail, colorfulness and URanker.
+
+\begin{table}[t]
+\centering
+\caption{Position of the local contrast step (141-image sample, with CDEF's BIMEF luminance step). Change against
+our CDEF on the same images; ``Improved'': share of images with a higher URanker; blown pixels have all
+channels $\ge 250$. With the illumination step added, the output position gives $+12.0\%$ URanker on this
+sample.}
+\label{tab:position}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Position & UCIQE & FDUM & CEIQ & CCF & URanker & Improved & Blown \\
+\midrule
+None (our CDEF) & -- & -- & -- & -- & -- & -- & 2.13\% \\
+$F_1$ and $F_2$ & $-0.4\%$ & $+5.9\%$ & $+0.5\%$ & $+10.1\%$ & $+10.4\%$ & 97\% & 3.48\% \\
+Base of $F_3$, $F_4$ only & $-0.3\%$ & $+6.0\%$ & $+0.7\%$ & $+9.1\%$ & $+9.6\%$ & 96\% & 2.93\% \\
+Fifth input & $-0.3\%$ & $-2.5\%$ & $0.0\%$ & $-1.9\%$ & $-0.2\%$ & 37\% & 1.97\% \\
+Output (used) & $-0.3\%$ & $+1.1\%$ & $+0.6\%$ & $+6.8\%$ & $+8.7\%$ & 99\% & 2.19\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Experiments}
+
+\subsection{Setup}
+We use CDEF's four test sets \cite{yuan2025cdef} at their original resolution: the 890 images of UIEB
+\cite{li2020uieb}, its 60 challenging images (C60), the 515 test images of EUVP \cite{islam2020euvp}
+($256\times256$) and the 300 images of UCCS from the RUIE benchmark \cite{liu2020ruie} ($400\times300$; 100
+each with a blue, green and blue-green cast). [Check and state how EUVP's test inputs were produced.] The five
+metrics are computed with their authors' released implementations, which reproduce CDEF's published scores of
+the raw images (Section~\ref{sec:reproduction}). For the full-set comparisons, differences are tested per set and
+metric with the two-sided Wilcoxon signed-rank test on paired images, with Holm's correction over the twenty
+tests of each comparison. Comparisons on the 141-image sample are single two-sided Wilcoxon tests over the pooled
+sample, without correction. The values of all parameters come from the cited papers or the authors' code, or are
+stated above as our choices; none was tuned on a metric.
+
+\subsection{Comparison with Other Methods}
+Table~\ref{tab:comparison} lists the published scores of the methods compared in \cite{yuan2025cdef}, namely
+Fusion \cite{ancuti2018color}, BRUIE \cite{zhuang2021bruie}, UNTV \cite{xie2022untv}, TEBCF \cite{yuan2022tebcf},
+MLLE \cite{zhang2022mlle}, MCLA \cite{zhou2023mcla}, HFM \cite{an2024hfm}, WWPF \cite{zhang2024wwpf}, PCFB
+\cite{zhang2024pcfb}, Ucolor \cite{li2021ucolor}, PUIE-Net \cite{fu2022puie}, NU2Net \cite{guo2023uranker}, PUGAN
+\cite{cong2023pugan}, Semi-UIR \cite{huang2023semiuir} and HCLR-Net \cite{zhou2024hclr}, with ours. The proposed
+method has the highest URanker and CEIQ on all four sets and the highest CCF on EUVP and UCCS. On FDUM, UNTV
+leads on three sets; CDEF names UNTV as a case where the metrics disagree with visual quality \cite{yuan2025cdef}.
+Fig.~\ref{fig:comparison} shows outputs of the traditional methods with public code, run with their default
+settings, together with ICSP, whose scores CDEF does not report, and our CDEF. The authors' code was used for all
+of them except Fusion, which has no official code and was run with a reimplementation by CDEF's first author;
+MCLA needs a function of a MATLAB toolbox we do not have, which we replaced by its documented formula. PCFB has
+no public code.
+
+\begin{table*}[t]
+\centering
+\caption{Mean scores on the four sets. Rows above ``CDEF [published]'' are the published values of
+\cite{yuan2025cdef} (nine traditional, then six learning-based methods); the last two rows are ours. Bold: best
+among the published methods and the proposed one.}
+\label{tab:comparison}
+\scriptsize
+\resizebox{\linewidth}{!}{\input{tab_comparison_a.tex}}
+
+\vspace{4pt}
+\resizebox{0.8\linewidth}{!}{\input{tab_comparison_b.tex}}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{comparison_UIEB.jpg}
+\caption{Outputs on UIEB images. From left: raw, Fusion \cite{ancuti2018color}, BRUIE \cite{zhuang2021bruie},
+UNTV \cite{xie2022untv}, TEBCF \cite{yuan2022tebcf}, MLLE \cite{zhang2022mlle}, MCLA \cite{zhou2023mcla}, HFM
+\cite{an2024hfm}, WWPF \cite{zhang2024wwpf}, ICSP \cite{hou2024icsp}, CDEF (ours) and the proposed method.
+[To be reduced to fewer rows or split, with zoomed crops.]}
+\label{fig:comparison}
+\end{figure*}
+
+\subsection{Ablation}
+Tables~\ref{tab:ablation} and \ref{tab:ablationfull} add each extension to our CDEF on all images. The
+illumination step raises URanker by 2.5--6.3\% and the local contrast step by 5.0--13.9\%; together they raise
+it by 7.2--20.4\%, more than either alone on every set, and on 87--100\% of the images. All URanker differences
+are significant ($p<0.01$, Holm-corrected). The combination also beats each extension alone on URanker on
+69--100\% of the images (all $p<0.01$). With both extensions, CEIQ rises on every set and UCIQE falls slightly
+(0.1--1.1\%).
+
+\begin{table}[t]
+\centering
+\caption{Ablation on all images: mean URanker, change against our CDEF and share of images improved.}
+\label{tab:ablation}
+\small
+\resizebox{\linewidth}{!}{\input{tab_ablation_uranker.tex}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Ablation on all images, five metrics. In parentheses: change against our CDEF; $^\dagger$: not
+significant at $p<0.01$ (two-sided Wilcoxon signed-rank test; the same entries are marked with or without Holm's
+correction over the twenty tests of each row group).}
+\label{tab:ablationfull}
+\scriptsize
+\resizebox{\linewidth}{!}{\input{tab_ablation_full.tex}}
+\end{table}
+
+The illumination step also addresses the first gap directly. Against our CDEF with no luminance compensation at
+all, BIMEF raises URanker on UIEB by 2.6\% and helps on 63\% of the images; the illumination step raises it by
+5.8\% and helps on 83\%.
+
+\subsection{Against the Authors' Code}
+On the 141-image sample, the proposed method scores 11.2\% higher URanker than the authors' released CDEF code and
+is higher on 92\% of the images ($p=2\times10^{-21}$); CEIQ is 1.4\% higher ($p<10^{-18}$), while the differences
+in CCF ($+2.8\%$), FDUM ($-1.6\%$) and UCIQE ($-0.2\%$) have $p$ between 0.019 and 0.023 and would not be
+significant after a correction over the five metrics. On this sample, the gain is not an artifact of the
+reimplementation. Fig.~\ref{fig:differs} shows images on which the extensions change the result visibly.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{where_it_differs.jpg}
+\caption{Raw image, CDEF from the authors' code, our CDEF and the proposed method, with URanker scores for our
+runs. The images were chosen because the extensions change them visibly.}
+\label{fig:differs}
+\end{figure}
+
+\subsection{Sensitivity}
+\label{sec:sensitivity}
+Fig.~\ref{fig:sensitivity} varies one parameter at a time on the 141-image sample, the others at the proposed
+values. URanker changes by less than one percentage point for $\gamma$ between 0.2 and 0.8 ($+11.5$ to $+12.3\%$
+over our CDEF), and is still $+10.5\%$ at $\gamma=1$, where the illumination step barely brightens. Most of the
+URanker gain therefore comes from the local contrast step and from replacing BIMEF, not from the brightening
+itself; $\gamma$ mainly sets brightness (median lightness 57.2 at $\gamma=0.2$ and 52.3 at $\gamma=1$, against
+54.2 at 0.6 and 53.4 for our CDEF). A larger $\beta$ raises URanker (from $+9.1\%$ at $\beta=1.5$ to $+14.8\%$ at
+3) and clipped pixels (from 1.95\% to 2.34\%). The window changes URanker by $+9.1$ to $+13.0\%$. MLLE's $\beta$
+and window lie inside these ranges. No value was chosen from this analysis, and differences below about one
+percent are within the sampling noise of 141 images.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{sensitivity.png}
+\caption{Sensitivity to $\gamma$, $\beta$ and the window on the 141-image sample. Top: change of each metric
+against our CDEF; bottom: blown pixels. Dotted lines: the proposed values.}
+\label{fig:sensitivity}
+\end{figure}
+
+\subsection{Runtime}
+On one thread of an AMD Ryzen 5 5600X, our CDEF takes a median 2.84~s per UIEB image (0.53 megapixels) and the
+proposed method 3.12~s (12 UIEB, 6 C60, 12 EUVP and 12 UCCS images timed); on the small EUVP and UCCS images the
+proposed method is slightly faster, because the illumination step replaces BIMEF. The local contrast step costs
+0.3--0.4~s per megapixel. Neither method runs in real time in this unoptimized implementation.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Limitations}
+An audit of all outputs without metrics finds three failure modes. Blown pixels have all channels $\ge 250$;
+vivid cyan pixels have an OpenCV hue of 80--100 (160--200 degrees), saturation above 0.6 and value above 0.7.
+First, the illumination step turns water vivid cyan in about 1\% of the images: 20 of 1,765 images gain ten or
+more points of vivid cyan pixels with the proposed method (21 with the illumination step alone), and URanker does
+not always penalize it. On C60 image 579, URanker rises from 0.50 to 1.70 while the water turns saturated cyan, a
+failure of the kind reported for earlier no-reference measures \cite{li2022limits}. Second, on bright sand in EUVP
+the illumination step whitens texture, and local contrast compounds it: 13 images, all from EUVP, gain five or
+more points of blown pixels. Over all images, the share of blown pixels is 2.19\% against 2.28\% for our CDEF, and
+the median per-image change in mean lightness is $+0.4$ on the $L^*$ scale, so the method does not brighten the
+images overall.
+Third, the local contrast step amplifies whatever the earlier stages leave, for example the remaining color
+patches in UIEB image 479. The evaluation relies on no-reference metrics, whose limits are known
+\cite{li2022limits,wang2023domain}; we pair them with the audit and with visual comparisons. [Failure-case figure
+to be added.]
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Conclusion}
+We extended CDEF in two places: its luminance step, a general low-light method, is replaced by an underwater
+illumination step, and a locally adaptive contrast step adds the local adaptation that CDEF lacks. Taking the
+initial illumination from the brightest channel bounds the relit image. An analysis of the fusion weights and a
+comparison of positions led us to place local contrast after the fusion, trading some gain in detail for fewer
+clipped highlights. On four test sets, the extensions raise URanker significantly over our reimplementation, and
+on a 141-image sample over the authors' code, at a small cost in runtime; their failures are reported. Future
+work includes illumination estimates for artificial light on underwater vehicles \cite{mi2025vcunet} and a
+safeguard against cyan shifts.
+
+\section*{Code and Data Availability}
+[Repository URL for the reimplementation, the extensions and the analysis scripts to be added.]
+
+\section*{Acknowledgment}
+[Funding, if any.] The authors used Claude (Anthropic), an AI system, to help write analysis code and to draft
+and edit parts of this manuscript; all results were produced by the authors' code and checked by the authors,
+who take full responsibility for the content. [Adjust to the actual use and to IEEE's disclosure policy.]
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

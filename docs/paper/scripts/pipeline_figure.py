@@ -24,12 +24,12 @@ def arrow(x0, y0, x1, y1):
 box(0, 17, 8, 8, "Raw\nimage")
 box(11, 17, 13, 8, "Tone\ndiscrimination\n(bluish / greenish)")
 box(27, 17, 14, 8, "Luminance\ncompensation\nICSP illumination,\nbrightest channel", ext=True, fs=8)
-box(44, 17, 11, 8, "Colour\ncompensation")
+box(44, 17, 11, 8, "Color\ncompensation")
 for x0, x1 in ((8, 11), (24, 27), (41, 44)):
     arrow(x0, 21, x1, 21)
 ax.text(34, 27.2, "replaces BIMEF (gap 1)", ha="center", fontsize=7.5, color=EXT, style="italic")
 
-inputs = [(31, "F1  statistic\ntone map"), (24, "F2  gray-world\ntone map"), (11, "F3  CBM\n(contours)"), (4, "F4  IDE\n(dehazing)")]
+inputs = [(31, "F1  statistical\ntone map"), (24, "F2  gray-world\ntone map"), (11, "F3  CBM\n(contours)"), (4, "F4  IDE\n(dehazing)")]
 for y, t in inputs:
     box(60, y, 15, 6, t, fs=8)
 arrow(55, 21, 60, 34); arrow(55, 21, 60, 27)          # the tone maps come from the compensated image
@@ -44,6 +44,6 @@ box(94, 15, 13, 12, "MLLE locally\nadaptive contrast\non L* (Eqs. 10-14)", ext=T
 arrow(91, 21, 94, 21)
 ax.text(100.5, 28.6, "added (gap 2)", ha="center", fontsize=7.5, color=EXT, style="italic")
 ax.text(100.5, 12.2, "output", ha="center", fontsize=8, color=INK)
-ax.text(0, 1, "Grey: CDEF (Yuan et al., JOE 2025), unchanged.  Orange: this work.", fontsize=7.5, color=MUTED)
+ax.text(0, 1, "Gray: CDEF (Yuan et al., JOE 2025), unchanged.  Orange: this work.", fontsize=7.5, color=MUTED)
 fig.tight_layout()
 fig.savefig("figures/pipeline.pdf"); fig.savefig("figures/pipeline.png", dpi=200)
