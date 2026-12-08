@@ -1,7 +1,5 @@
-"""Metric-free artifact audit on the full datasets for the 2x2 versions (plus the F1/F2 combination for comparison).
-
-Per image and method: mean L*, 99th-percentile L*, blown (all channels >= 250), crushed (max channel <= 3),
-vivid cyan (OpenCV hue 80-100, S > 0.6, V > 0.7), mean HSV saturation. Writes docs/paper/audit_full.csv. Run from the project root.
+"""Metric-free artifact audit (brightness, blown, crushed, cyan, saturation) on the full datasets.
+Writes docs/paper/audit_full.csv. Run from the project root.
 """
 import sys, csv
 sys.path.insert(0, ".")

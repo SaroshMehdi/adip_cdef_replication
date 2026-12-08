@@ -1,18 +1,6 @@
-"""Luminance compensation, LC (Algorithm 1, line 2).
+"""Luminance compensation (Algorithm 1, line 2): BIMEF as in its released code.
 
-CDEF's "simple light enhancement method" [36] is BIMEF: Ying, Li, Gao, "A
-Bio-Inspired Multi-Exposure Fusion Framework for Low-light Image Enhancement",
-arXiv:1711.00591. Equation numbers below refer to that paper.
-
-BIMEF fuses the image with a brighter synthetic exposure of itself:
-
-    R = W * P + (1 - W) * g(P, k),   W = T^mu            (Eqs. 4-5)
-
-T is a smoothed illumination map (how well lit each pixel is), g is a camera
-response model that simulates exposure ratio k, and k is chosen to maximise
-the entropy of the under-exposed pixels. Implementation details (line-shaped
-smoothness weights, wrap-around borders, approximate solve, antialiased
-bicubic resizing) follow BIMEF's released code, which the CDEF authors use.
+Equations are BIMEF's (Ying et al., arXiv:1711.00591); see NOTES.md.
 """
 import math
 
@@ -56,9 +44,7 @@ def smoothing_system(wx, wy, lam):
 
 
 def incomplete_cholesky(A):
-    """Modified incomplete Cholesky: A ~ L L^T with L on the pattern of
-    tril(A). Each dropped fill value is moved onto the two affected diagonal
-    entries, so L L^T keeps the row sums of A. Returns L as CSR."""
+    """Modified incomplete Cholesky: A ~ L L^T on the pattern of tril(A), keeping row sums. Returns L as CSR."""
     low = sparse.tril(A, format="csc")
     n = low.shape[0]
     columns = []
@@ -93,11 +79,7 @@ def incomplete_cholesky(A):
 
 
 def conjugate_gradients(A, b, L, tol=0.1, max_iter=50):
-    """Preconditioned conjugate gradients from x = 0, preconditioner (L L^T)^-1.
-
-    Stops at relative residual `tol`; if that is never reached, returns the
-    iterate with the smallest residual.
-    """
+    """Preconditioned conjugate gradients from x = 0; returns the best iterate if `tol` is never reached."""
     upper = L.T.tocsr()
 
     def precondition(r):
@@ -128,12 +110,7 @@ def conjugate_gradients(A, b, L, tol=0.1, max_iter=50):
 
 
 def illumination_map(img, lam=0.5, eps=0.001, window=5, solve_scale=0.5, pcg_tol=0.1):
-    """Eqs. 6-10: refined illumination map T.
-
-    Start from L = max over channels (Eq. 6) and solve the edge-preserving
-    smoothing problem (Eq. 10) on an image scaled by solve_scale, then resize
-    the result back.
-    """
+    """Eqs. 6-10: illumination map T, solved on an image scaled by solve_scale and resized back."""
     h, w = img.shape[:2]
     small = resize_cubic(img.max(axis=2), scale=solve_scale)
     wx, wy = smoothness_weights(small, window, eps)
@@ -192,10 +169,7 @@ def luminance_compensation(
     k_range=(1.0, 7.0),
     search_size=50,
 ):
-    """Eqs. 4-5: R = W * P + (1 - W) * g(P, k) with W = T^mu, clipped to [0, 1].
-
-    Returns (R as float32, k).
-    """
+    """Eqs. 4-5: R = W * P + (1 - W) * g(P, k) with W = T^mu, clipped. Returns (R as float32, k)."""
     img = img.astype(np.float64)
     t = illumination_map(img, lam, eps, window, solve_scale, pcg_tol)
     k = exposure_ratio(img, t, threshold, a, b, k_range, search_size)

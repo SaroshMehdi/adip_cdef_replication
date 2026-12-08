@@ -1,10 +1,4 @@
-"""Eq. 2 mask on (config.yaml, as printed) vs off (as the authors' code computes), on the 141-image sample.
-
-For your CDEF and the proposed method: mean scores on the sample with the mask on (full-set scores restricted
-to the sample) and off, the change, paired Wilcoxon tests, and an estimate of where the full-set gap to the
-published CDEF would move (full-set gap + the relative change on the sample, a rough approximation). Also the
-pale cyan-white share (G, B > 0.97, R < 0.85) and blown pixels. Writes docs/paper/results_nomask.md.
-"""
+"""Eq. 2 mask on vs off on the 141-image sample. Writes docs/paper/results_nomask.md."""
 import csv
 from pathlib import Path
 import numpy as np, cv2

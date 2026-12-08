@@ -1,8 +1,4 @@
-"""CLAHE vs MLLE's local contrast step: full images and 4x crops of the flattest region of the raw image.
-
-Columns: + LC fix (no local contrast), + LC fix + MLLE step (proposed), + LC fix + CLAHE. Writes
-figures/clahe_vs_mlle.jpg. Images: a fixed random draw from the 371-image CLAHE sample.
-"""
+"""CLAHE vs MLLE's local contrast step: full images and crops of the flattest region. Writes figures/clahe_vs_mlle.jpg."""
 import csv, sys
 sys.path.insert(0, ".")
 from pathlib import Path

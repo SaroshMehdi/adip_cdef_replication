@@ -1,16 +1,9 @@
-"""Contrast stretching for fusion inputs F1 and F2 (Algorithm 1, lines 12-14; Eqs. 4-6).
-
-Both stretch each channel linearly so that a low limit maps to 0 and a high
-limit to 1 (Eq. 6). F1 takes its limits from the channel statistics (Eq. 4),
-F2 from gray-world-scaled quantiles (Eq. 5), which stretches channels darker
-than the overall grey (usually red) more strongly.
-"""
+"""Contrast stretching for fusion inputs F1 and F2 (Algorithm 1, lines 12-14; Eqs. 4-6)."""
 import numpy as np
 
 
 def statistic_range(channel, a=2.0):
-    """Eq. 4: mean -/+ a * std. (The paper says "variance"; only the standard
-    deviation has the units of the mean.)"""
+    """Eq. 4: mean -/+ a * std (the paper says "variance"; see NOTES.md)."""
     mean, std = float(channel.mean()), float(channel.std())
     return mean - a * std, mean + a * std
 

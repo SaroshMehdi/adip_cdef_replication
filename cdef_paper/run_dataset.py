@@ -1,19 +1,6 @@
-"""Enhance a dataset with CDEF and save every output.
-
-Writes outputs/<method>/<dataset>/<image name>.png, the layout the scoring
-scripts in metrics/ read. Images already saved are skipped, so a stopped run
-resumes where it left off.
+"""Enhance datasets with CDEF into outputs/<method>/<dataset>/; finished images are skipped.
 
 python -m cdef_paper.run_dataset --dataset UIEB C60 EUVP UCCS
-
---sample uses the fixed subset of every 15th UIEB image and every 3rd C60
-image (60 and 20 images).
-
-Images are run in groups by size, each with as many workers as fit in
---memory-gb. The memory per megapixel depends on the luminance stage: the
-papers-only BIMEF solves its linear system exactly at full resolution (about
-4.5 GB per megapixel); the default config's BIMEF solves at half size with an
-approximate solve (about 0.3 GB per megapixel measured, 0.5 reserved).
 """
 import argparse
 import os
@@ -38,7 +25,7 @@ DATASETS = {
 }
 SAMPLE_STEP = {"UIEB": 15, "C60": 3}
 IMAGE_TYPES = {".png", ".jpg", ".jpeg"}
-# Memory reserved per megapixel, by luminance method (see the docstring).
+# Memory reserved per megapixel, by luminance method (see NOTES.md).
 GB_PER_MEGAPIXEL = {"paper": 4.5, "code": 0.5, "icsp": 1.0}
 SIZE_GROUPS = (0.25, 0.5, 1.0, float("inf"))  # upper limits in megapixels
 

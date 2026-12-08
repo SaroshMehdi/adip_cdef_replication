@@ -1,16 +1,6 @@
-"""Luminance compensation, LC (Algorithm 1, line 2).
+"""Luminance compensation (Algorithm 1, line 2): BIMEF (Ying et al., arXiv:1711.00591) from its paper.
 
-CDEF's "simple light enhancement method" [36] is BIMEF: Ying, Li, Gao, "A
-Bio-Inspired Multi-Exposure Fusion Framework for Low-light Image Enhancement",
-arXiv:1711.00591. Equation numbers below refer to that paper, and every value
-is the one it prints (Sec. V: lambda = 1, eps = 0.001, mu = 1/2, window 5).
-
-The image P is fused with a brighter synthetic exposure g(P, k) of itself:
-
-    R = W * P + (1 - W) * g(P, k),   W = T^mu                    (Eqs. 4-5)
-
-T is a smoothed illumination map, so well-lit pixels keep their value and dark
-ones take the brighter exposure.
+Equations are BIMEF's; see NOTES.md.
 """
 import cv2
 import numpy as np
@@ -61,15 +51,12 @@ def illumination_system(l, lam=1.0, eps=0.001, window=5):
 
 
 def solve_system(system, rhs):
-    """Solve Eq. 10 exactly, by sparse factorisation. (The paper uses a
-    preconditioned conjugate-gradient solver for speed; the solution of the
-    system is the same.) The ordering suits a symmetric matrix."""
+    """Solve Eq. 10 exactly, by sparse factorisation."""
     return splu(system, permc_spec="MMD_AT_PLUS_A", options={"SymmetricMode": True}).solve(rhs)
 
 
 def illumination_map(img, lam=1.0, eps=0.001, window=5):
-    """T: the largest of R, G, B at each pixel (Eq. 6), smoothed where the
-    image has no structure (Eqs. 7-10). Solved at full resolution."""
+    """T: the largest of R, G, B (Eq. 6), smoothed at full resolution (Eqs. 7-10)."""
     l = img.max(axis=2).astype(np.float64)
     t = solve_system(illumination_system(l, lam, eps, window), l.ravel())
     return np.clip(t, 0.0, 1.0).reshape(l.shape)
@@ -89,13 +76,8 @@ def entropy(values, bins=256):
 
 
 def exposure_ratio(img, t, threshold=0.5, a=-0.3293, b=1.1258, k_range=(1.0, 7.0), search_size=50):
-    """Eqs. 17-21: the k that gives the under-exposed pixels (T < threshold)
-    the most entropy, searched on a 50 x 50 copy (Sec. IV-C).
-
-    The paper gives no range for k and does not cover an image with no
-    under-exposed pixel; here k is searched in k_range, and such an image
-    keeps k = 1 (no change).
-    """
+    """Eqs. 17-21: the k in k_range that gives the under-exposed pixels (T < threshold) the most
+    entropy, searched on a small copy. Returns 1 when no pixel is under-exposed."""
     size = (search_size, search_size)
     small = cv2.resize(img, size, interpolation=cv2.INTER_AREA)
     small_t = cv2.resize(t, size, interpolation=cv2.INTER_AREA)

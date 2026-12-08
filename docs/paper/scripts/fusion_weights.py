@@ -1,12 +1,4 @@
-"""Fusion-weight analysis on the 141-image sample (your CDEF, main code unchanged).
-
-For each image: the share of the fusion weight each input gets (mean of its normalised weight map, as
-used in Eq. 14), and the same with a fifth input F5 = MLLE local contrast of the base image (F1 if
-greenish, else F2; settings of mlle_output.yaml). For the base and F5, the four factors of the weight
-product (contrast, saturation, saliency, exposure; CDEF Eqs. 7-11) are averaged over the image, to show
-which factor decides F5's weight. Also the mean |change| of the output when F5 is added.
-
-Sample: UIEB every 15th, C60 every 3rd, EUVP every 17th, UCCS every 10th image (sorted), 141 images.
+"""Share of the fusion weight per input, with and without an MLLE input F5, on the 141-image sample.
 Writes docs/paper/fusion_weights.csv and docs/paper/results_fusion_weights.md.
 """
 import csv, os, sys

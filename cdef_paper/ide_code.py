@@ -1,22 +1,4 @@
-"""F4: Image Dehazing and Exposure (IDE).
-
-Ju, Ding, Ren, Yang, Zhang, Guo, "IDE: Image Dehazing and Exposure Using an
-Enhanced Atmospheric Scattering Model", IEEE TIP 30, 2021. Equation numbers
-below refer to that paper.
-
-The enhanced scattering model (Eq. 8) is
-
-    I = A * (ln t / ln t_min) * rho * t + A * (1 - t)
-
-with ambient light A, transmission t and scene albedo rho. Assuming each
-75 x 75 patch has mean albedo 1/2 gives t in closed form (Eqs. 12-17); the only
-free parameter, t_min, is set per image so that only a small share of the
-recovered pixels would fall outside [0, 1] (Eq. 22).
-
-Details follow the IDE code shipped with CDEF: per-channel ambient light, the
-two-step t_min search, f(t) in place of ln(t) in the recovery, and box
-smoothing of t (which is what the shipped guided filter reduces to).
-"""
+"""F4: IDE dehazing (Ju et al., IEEE TIP 2021) as in the code shipped with CDEF. Equations are Ju's; see NOTES.md."""
 import math
 
 import cv2
@@ -29,8 +11,7 @@ def rational_log(t, p1=-0.397, p2=0.07747):
 
 
 def ambient_light(img, window=10):
-    """A per channel: the largest value of the channel's local minimum over a
-    window x window neighbourhood (Meng et al.'s estimate)."""
+    """A per channel: the largest local minimum over a window x window neighbourhood (Meng et al.)."""
     kernel = np.ones((window, window), np.uint8)
     return np.array(
         [
@@ -56,8 +37,7 @@ def patch_transmission(local_mean, a_mean, ln_tmin, p1=-0.397, p2=0.07747):
 
 
 def recover_albedo(img, airlight, t, tmin, p1=-0.397, p2=0.07747):
-    """Eq. 20, inverting Eq. 8 for rho, with f(t) from Eq. 13 in place of ln(t)
-    (the function t was solved with), so a pixel with t = t_min keeps a gain of 1."""
+    """Eq. 20: Eq. 8 solved for rho, with f(t) from Eq. 13 in place of ln(t)."""
     t3 = t[..., None]
     gain = rational_log(tmin, p1, p2) / rational_log(t3, p1, p2)
     return gain * (img - airlight * (1.0 - t3)) / (t3 * airlight)
@@ -87,9 +67,8 @@ def golden_section(objective, low, high, tolerance=0.001):
 
 
 def find_tmin(clipped, epsilon=0.02, tolerance=0.001):
-    """Eq. 22 as in the shipped code. First find the t_min with the fewest
-    clipped values; then, below it, bisect for the t_min whose clipped share
-    is epsilon above that minimum (lower t_min means stronger dehazing)."""
+    """Eq. 22 as in the shipped code: the t_min with the fewest clipped values, then
+    bisection below it for a clipped share epsilon above that minimum."""
     best = golden_section(clipped, 0.001, 1.0, tolerance)
     target = clipped(best) + epsilon
     low, high = 0.01, best
@@ -124,13 +103,7 @@ def ide(
     smooth_radius=50,
     tolerance=0.001,
 ):
-    """Dehaze an RGB image. Returns (albedo as float32, t_min).
-
-    The t_min search runs on a copy downsampled by delta (Ju's paper; the
-    shipped code searches at full size, about ten times slower), and
-    tmin_offset is added to its result as in the shipped code. The albedo is
-    not clipped, so values just outside [0, 1] reach the fusion.
-    """
+    """Dehaze an RGB image. Returns (unclipped albedo as float32, t_min)."""
     img = img.astype(np.float64)
     airlight = ambient_light(img, air_window)
     a_mean = float(airlight.mean())  # Eq. 10

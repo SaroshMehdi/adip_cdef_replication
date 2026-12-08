@@ -1,10 +1,4 @@
-"""CLAHE ablation on a 371-image sample: MLLE's local contrast step vs CLAHE, both on L* of the fused output.
-
-Sample: every 5th image of UIEB, EUVP and UCCS and every 2nd of C60 (sorted by path), 371 images, scored as
-the methods ext_clahe_output_s371 and ext_icsp_clahe_s371. The other versions are their full-set scores
-restricted to the same images. Paired Wilcoxon signed-rank (two-sided) over the pooled sample, Holm-corrected
-over the metrics of each comparison. Writes docs/paper/results_clahe.md.
-"""
+"""CLAHE ablation on the 371-image sample. Writes docs/paper/results_clahe.md."""
 import csv
 from pathlib import Path
 import numpy as np

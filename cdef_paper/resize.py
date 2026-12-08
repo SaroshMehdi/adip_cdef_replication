@@ -1,10 +1,4 @@
-"""Antialiased bicubic resizing, used by the luminance stage (BIMEF).
-
-BIMEF's released implementation resizes with Keys' cubic kernel, widened when
-shrinking so that the result is antialiased, and with mirrored borders. OpenCV's
-bicubic resize is neither, so the resampling is done here with sparse matrices:
-one matrix per axis, applied as a matrix product.
-"""
+"""Antialiased bicubic resizing with mirrored borders, as BIMEF's released code resizes. See NOTES.md."""
 import math
 
 import numpy as np
@@ -21,11 +15,7 @@ def keys_cubic(x):
 
 
 def resize_matrix(n_in, n_out, scale=None):
-    """Sparse (n_out, n_in) matrix that resamples one axis.
-
-    scale defaults to n_out / n_in. When shrinking, the kernel is widened by
-    1 / scale (antialiasing). Borders are mirrored.
-    """
+    """Sparse (n_out, n_in) matrix that resamples one axis; scale defaults to n_out / n_in."""
     scale = n_out / n_in if scale is None else scale
     width = 4.0 / scale if scale < 1 else 4.0
     centres = np.arange(1, n_out + 1) / scale + 0.5 * (1.0 - 1.0 / scale)
@@ -73,8 +63,7 @@ def resize_cubic(img, out_h=None, out_w=None, scale=None):
 
 
 def resize_mask(mask, out_h, out_w):
-    """Resize a binary mask the way an 8-bit image is resized: values 0 or
-    255, rounded and saturated after each pass, then thresholded at the middle."""
+    """Resize a binary mask the way an 8-bit image is resized, then threshold it."""
     out = mask.astype(np.float64) * 255.0
     h, w = out.shape
     for axis, n_in, n_out, s in axis_passes(h, w, out_h, out_w, out_h / h, out_w / w):

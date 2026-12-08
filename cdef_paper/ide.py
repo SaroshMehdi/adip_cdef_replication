@@ -1,18 +1,4 @@
-"""F4: Image Dehazing and Exposure (IDE).
-
-Ju, Ding, Ren, Yang, Zhang, Guo, "IDE: Image Dehazing and Exposure Using an
-Enhanced Atmospheric Scattering Model", IEEE TIP 30, 2021. Equation numbers
-below refer to that paper, and the steps are its Algorithm 1.
-
-The enhanced scattering model (Eq. 8) is
-
-    I = A * (ln t / ln t_min) * rho * t + A * (1 - t)
-
-with ambient light A, transmission t and scene albedo rho. Assuming each
-75 x 75 patch has mean albedo 1/2 gives t in closed form (Eqs. 12-17); the only
-free parameter, t_min, is set per image so that 2% of the recovered values
-fall outside [0, 1] (Eq. 22).
-"""
+"""F4: IDE dehazing (Ju et al., IEEE TIP 2021), following its Algorithm 1. Equations are that paper's; see NOTES.md."""
 import math
 
 import cv2
@@ -30,9 +16,7 @@ def rational_log(t, p1=-0.397, p2=0.07747):
 
 
 def atmospheric_light(img, patch=15, top_fraction=0.001):
-    """Step 1 of Algorithm 1, "via [17]" (He et al.): among the 0.1% of pixels
-    with the largest dark channel, the brightest one. Returns one value per
-    channel."""
+    """Step 1 of Algorithm 1 (He et al.): the brightest of the 0.1% of pixels with the largest dark channel."""
     dark = cv2.erode(img.min(axis=2), np.ones((patch, patch), np.uint8))
     count = max(1, int(dark.size * top_fraction))
     candidates = np.argpartition(dark.ravel(), -count)[-count:]
@@ -62,21 +46,13 @@ def patch_transmission(local_mean, a_mean, ln_tmin, p1=-0.397, p2=0.07747):
 
 
 def transmission_map(gray, local_mean, a_mean, tmin, radius, gf_eps, t_max, p1, p2):
-    """Eq. 18: the patch transmission refined by the guided filter, kept in
-    [t_min, t_max]."""
+    """Eq. 18: the patch transmission refined by the guided filter, kept in [t_min, t_max]."""
     raw = patch_transmission(local_mean, a_mean, math.log(tmin), p1, p2)
     return np.clip(guided_filter(gray, raw, radius, gf_eps), tmin, t_max)
 
 
 def scene_albedo(img, airlight, t, tmin, recovery="rational", p1=-0.397, p2=0.07747):
-    """Eq. 20: Eq. 8 solved for rho.
-
-    Eq. 20 prints ln(t). t itself was solved with f(t) from Eq. 13 in place of
-    ln(t) (Eqs. 14-17), and f fits ln badly near t = 1 (f(1) = -0.368, ln 1 = 0),
-    so the printed form divides by almost zero in dark patches. "rational" uses
-    f(t) here too, which returns each patch to its assumed mean albedo of 1/2;
-    "log" is the printed form.
-    """
+    """Eq. 20: Eq. 8 solved for rho, with f(t) ("rational") or the printed ln(t) ("log")."""
     t = t[..., None]
     log_t = np.log(t) if recovery == "log" else rational_log(t, p1, p2)
     return (math.log(tmin) / log_t) * (img - airlight * (1.0 - t)) / (airlight * t)
@@ -88,8 +64,7 @@ def clipped_share(albedo):
 
 
 def golden_section(objective, low, high, tolerance=0.005):
-    """Minimise a function on [low, high] by golden-section search (the
-    search Algorithm 1 names)."""
+    """Minimise a function on [low, high] by golden-section search."""
     ratio = (math.sqrt(5.0) - 1.0) / 2.0
     x1 = high - ratio * (high - low)
     x2 = low + ratio * (high - low)
@@ -109,13 +84,7 @@ def golden_section(objective, low, high, tolerance=0.005):
 def ide(img, p1=-0.397, p2=0.07747, epsilon=0.02, delta=4, patch=75, dark_patch=15,
         top_fraction=0.001, gf_radius=37, gf_eps=0.001, tmin_range=(0.05, 0.95),
         tolerance=0.005, recovery="rational", clip=True):
-    """Algorithm 1 of the IDE paper. Returns (albedo as float32, t_min).
-
-    Printed in the paper: p1, p2, epsilon = 2%, delta = 4, the 75 x 75 patch.
-    Not given there, and chosen here: the dark-channel settings (He et al.'s),
-    the guided filter (grey guide, radius of half a patch, eps 0.001), the
-    search range of t_min, and t limited to [t_min, 1].
-    """
+    """Algorithm 1 of the IDE paper. Returns (albedo as float32, t_min)."""
     img = img.astype(np.float64)
     t_max = 0.99 if recovery == "log" else 1.0  # ln(1) = 0 in the printed Eq. 20
     airlight = atmospheric_light(img, dark_patch, top_fraction)

@@ -9,8 +9,7 @@ class ToneDecision(NamedTuple):
 
 
 def classify_tone(raw, greenish=(0.5, 0.15), bluish=(1.0, 0.3)):
-    """Eq. 3: greenish if mean(G) > mean(B), otherwise bluish (Algorithm 1's
-    else branch, which also covers a tie). Returns the tone and its (alpha, beta)."""
+    """Eq. 3: greenish if mean(G) > mean(B), otherwise bluish. Returns the tone and its (alpha, beta)."""
     if float(raw[..., 1].mean()) > float(raw[..., 2].mean()):
         return ToneDecision("greenish", float(greenish[0]), float(greenish[1]))
     return ToneDecision("bluish", float(bluish[0]), float(bluish[1]))

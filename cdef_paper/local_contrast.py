@@ -1,40 +1,7 @@
 """Locally adaptive contrast enhancement of the L channel (not in CDEF).
 
-Zhang, Zhuang, Sun, Li, Kwong, Li, "Underwater Image Enhancement via Minimal
-Color Loss and Locally Adaptive Contrast Enhancement" (MLLE), IEEE TIP 31,
-2022, Sec. III-C-1 (doi:10.1109/TIP.2022.3177129). Equation numbers refer to
-that paper.
-
-For the block B around each pixel, the local mean u_B and spread s_B come from
-the integral and squared integral maps (Eqs. 10-11; a box filter computes the
-same sums). The high-frequency part L - u_B is amplified by
-alpha = s_G / s_B, with s_G the spread of the whole image, and alpha is capped
-at beta (Eqs. 12-13). A guided filter then removes amplified noise (Eq. 14).
-
-Choices the paper leaves open:
-- Eq. 11 defines the spread as the variance, so alpha is a ratio of
-  variances (spread="variance"); spread="std" uses standard deviations, as
-  most adaptive contrast enhancement does.
-- Blocks are taken around every pixel (a sliding window), which is what the
-  integral maps make cheap.
-- Eq. 14's guide is the enhanced block normalised to [0, 1]. Normalisation is
-  a linear map, so with the block itself as input the guided filter is the
-  edge-preserving self-guided filter. The paper gives no radius or eps.
-- L is used in [0, 1] (CIELAB L / 100).
-
-The authors' code (github.com/Li-Chongyi/MMLE_code, MIT; compiled MATLAB, run
-only as a black box to check these readings) matched the standard deviation
-better than the variance on every setting tried, and its final stage also
-balances a* and b* (Sec. III-C-2, Eq. 17). Run on 8 images, it shifted b*
-towards zero by about the amount Eq. 17 gives when a* and b* are offset by
-128 (8-bit CIELAB), so color_balance() uses that offset; with signed a*, b*
-the denominator of Eq. 17 can be near zero.
-
-For comparison, method="clahe" replaces Eqs. 10-14 by contrast limited
-adaptive histogram equalization (Zuiderveld, "Contrast limited adaptive
-histogram equalization", Graphics Gems IV, 1994) of the same L channel, with
-scikit-image's implementation and its defaults, which are those of MATLAB's
-adapthisteq: an 8 x 8 grid of tiles, clip limit 0.01, 256 bins.
+MLLE (Zhang et al., IEEE TIP 2022), Sec. III-C; equations are that paper's.
+method="clahe" uses CLAHE instead. See NOTES.md.
 """
 import cv2
 import numpy as np

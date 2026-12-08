@@ -1,9 +1,4 @@
-"""Score image folders with the authors' MATLAB metrics, using several processes.
-
-Every score is saved as soon as it is computed, under
-results/scores/<method>_<dataset>/, so a stopped run resumes. When all images are
-done, the scores are joined into results/scores/<method>_<dataset>.csv, and a
-method with a finished table is never scored again.
+"""Score image folders with the authors' MATLAB metrics, in several processes. Resumes if stopped.
 
 python -m metrics.score_all --methods cdef_paper --processes 6
 """

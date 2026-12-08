@@ -1,9 +1,4 @@
-"""Paper statistics on the full datasets (1,765 images), no-reference metrics only.
-
-1. 2x2 ablation: your CDEF, + LC fix, + local contrast on output, both. Means and % change vs your CDEF.
-2. Paired Wilcoxon signed-rank tests vs your CDEF per dataset and metric (two-sided), with Holm
-   correction over all tests of a method, the share of images improved and the median paired change.
-3. The same for the final method vs each single extension (does combining help?). CLAHE: see clahe_stats.py.
+"""2x2 ablation and paired Wilcoxon tests on the full datasets.
 Writes docs/paper/results_ablation.md and docs/paper/results_significance.csv.
 """
 import csv, sys

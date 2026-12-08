@@ -1,9 +1,5 @@
-"""Sensitivity of the proposed method to gamma (LC fix), beta and the window (local contrast), on the 141-image sample.
-
-One parameter is varied at a time; the others stay at the proposed values (gamma 0.6, beta 2, window 25). The
-proposed values come from the authors' outputs (gamma) and MLLE (beta, window), so this is a robustness check
-and no value is picked from it. Every score is the mean over the same 141 images; "blown" is the share of
-pixels with all channels >= 250. Writes docs/paper/results_sensitivity.md and figures/sensitivity.png.
+"""Sensitivity to gamma, beta and the window on the 141-image sample.
+Writes docs/paper/results_sensitivity.md and figures/sensitivity.png.
 """
 import csv
 from pathlib import Path

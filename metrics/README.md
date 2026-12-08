@@ -22,6 +22,12 @@ URanker runs in Python, and uses a GPU if `torch` finds one. The other metrics n
 
 `score_all.py` expects MATLAB at the path in its `MATLAB` constant.
 
+## Running
+
+`score_all.py` saves every score as soon as it is computed, under `results/scores/<method>_<dataset>/`, so a stopped run resumes. When all images are done, the scores are joined into `results/scores/<method>_<dataset>.csv`, and a method with a finished table is never scored again.
+
+`score_uranker.py` computes each score the same way as `ranker_demo.py` in `third_party/UnderwaterRanker`. It saves each score to `results/scores/<method>_<dataset>/URanker.csv` as soon as it is computed, so a stopped run resumes. When all images are done, it adds a URanker column to `results/scores/<method>_<dataset>.csv`.
+
 ## Checks
 
 | Metric | Check | Result |

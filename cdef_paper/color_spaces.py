@@ -26,11 +26,7 @@ def linear_to_srgb(c):
 
 
 def rgb_to_lab(rgb):
-    """sRGB (D65) to CIELab: L in [0, 100], a and b roughly in [-100, 100].
-
-    Values outside [0, 1] are converted rather than clipped: the luminance
-    stage can leave a few, and clipping them first would shift their hue.
-    """
+    """sRGB (D65) to CIELab: L in [0, 100], a and b roughly in [-100, 100]. Input is not clipped."""
     xyz = srgb_to_linear(np.asarray(rgb, np.float64)) @ SRGB_TO_XYZ.T / WHITE_D65
     f = np.where(xyz > 216 / 24389, np.cbrt(xyz), (24389 / 27 * xyz + 16) / 116)
     return np.stack(
@@ -39,8 +35,7 @@ def rgb_to_lab(rgb):
 
 
 def lab_to_rgb(lab):
-    """CIELab to sRGB (D65), the inverse of rgb_to_lab. Out-of-gamut colours
-    come back outside [0, 1]; the caller decides whether to clip."""
+    """CIELab to sRGB (D65), the inverse of rgb_to_lab. Output is not clipped."""
     fy = (lab[..., 0] + 16) / 116
     f = np.stack([fy + lab[..., 1] / 500, fy, fy - lab[..., 2] / 200], axis=-1)
     xyz = np.where(f > 6 / 29, f**3, (116 * f - 16) * 27 / 24389) * WHITE_D65
@@ -70,8 +65,7 @@ def yuv_to_rgb(img):
 
 
 # ---------------------------------------------------------------- YCbCr
-# BT.601 YCbCr with the studio-range offsets, as MATLAB's rgb2ycbcr for images
-# in [0, 1]: Y in [16, 235] / 255, Cb and Cr in [16, 240] / 255 centred on 128 / 255.
+# BT.601 studio-range YCbCr, as MATLAB's rgb2ycbcr for images in [0, 1].
 RGB_TO_YCBCR = np.array(
     [
         [65.481, 128.553, 24.966],
@@ -115,9 +109,7 @@ def lab_raw_to_rgb(img):
     return lab_to_rgb(np.asarray(img, np.float64))
 
 
-# Name -> (forward, backward) conversion for the fusion. The paper says YUV;
-# the authors' code fuses in MATLAB's YCbCr. RGB and Lab are the alternatives
-# compared in its ablation (Table IV).
+# Name -> (forward, backward) conversion for the fusion.
 FUSION_SPACES = {
     "ycbcr": (rgb_to_ycbcr, ycbcr_to_rgb),
     "yuv": (rgb_to_yuv, yuv_to_rgb),

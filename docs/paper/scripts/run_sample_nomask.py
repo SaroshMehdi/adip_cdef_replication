@@ -1,10 +1,6 @@
-"""Sample run with Eq. 2's highlight mask switched off (M = 1 everywhere), which is what the authors'
-released code computes (lib/color_correct_3C.m; see results_reproduction.md Sec. 5). Main code unchanged:
-the mask function is replaced at import, so every worker process gets the same patch.
+"""Sample run with Eq. 2's highlight mask off (M = 1), patched at import; the main code is unchanged.
 
-Sample: UIEB every 15th, C60 every 3rd, EUVP every 17th, UCCS every 10th image (141 images).
-usage (project root): python docs/paper/scripts/run_sample_nomask.py <config> <method name> [workers]
-Small run: by default every core at normal priority (the user allows this for sample runs).
+Usage (from the project root): python docs/paper/scripts/run_sample_nomask.py <config> <method name> [workers]
 """
 import os, sys
 from functools import partial

@@ -1,54 +1,8 @@
-"""Luminance compensation from ICSP (not in CDEF; replaces BIMEF when chosen).
+"""Luminance compensation from ICSP's illumination step (not in CDEF; replaces BIMEF when chosen).
 
-Hou, Li, Zhuang, Li, Sun, Li, "Non-Uniform Illumination Underwater Image
-Restoration via Illumination Channel Sparsity Prior", IEEE TCSVT 34(2),
-799-814, 2024 (doi:10.1109/TCSVT.2023.3290363). Equation numbers refer to
-that paper.
-
-Only ICSP's illumination step is used; its reflectance (CLAHE-guided R),
-transmission and dehazing parts are left out, since CDEF has its own colour
-and haze stages. In Retinex terms (Eq. 8) the image is I = B * R:
-
-- Initial illumination B^: the brightest HSI intensity in a patch (Eq. 7),
-  shared by the three channels, so R^ = I / B^ keeps the colours (Eq. 9).
-- Guided gradient G = (1 + C) grad B^, C = eta * Norm(-log_sigma |grad B^|)
-  (Eqs. 16-17): weak illumination gradients are amplified, which brings out
-  detail in dark regions.
-- B minimises Eq. 14's illumination terms with R fixed at R^ and no medium
-  (t = 1): 1/2 |I - B R^|^2 + alpha/2 |grad B - G|^2, solved by conjugate
-  gradient.
-- The image is relit with the brightened illumination: I * B^gamma / B^.
-
-Choices the paper leaves open (the authors' code is compiled MATLAB and was
-not used):
-- How the illumination is brightened. Eq. 14's L0 term is meant to lift
-  illumination below tau, but with omega <= 0 (omega = -15 in Algorithm 1)
-  its exact minimiser is P = T(B) (Eq. 23's test always passes), so it has no
-  effect and is left out. A gamma on B is used instead, as in Retinex methods
-  such as LIME. ICSP gives no gamma, so it is a free parameter here. Matching
-  the mean L* of the authors' outputs for the two sample images in their
-  repository needs gamma of about 0.37 (Gl_70) and 0.8 (NF_420) with the HSI
-  mean (less with channel="max"); their outputs also include the dehazing
-  stages, so this only bounds the range. gamma = 0.6 lies inside it; see
-  docs/paper/results_gamma.md and the sweep in results_sensitivity.md.
-- The patch size of Eq. 7 and the smoothing of B^ (a guided filter, as the
-  authors' utilities include one) are not given; He et al.'s 15 x 15 patch is
-  used.
-
-Deviation (option `channel`): Eq. 7 takes B^ from the HSI intensity, the mean
-of R, G and B. In ICSP this is presumably harmless because its reflectance
-stage absorbs colour casts; here the image is relit with B alone, and under a
-strong cast the mean is far below the dominant channel, so I / B^ is well above
-1 in that channel and I * B^gamma / B^ exceeds 1 wherever (I / B^) * B^gamma > 1
-(UIEB 909_img_: green above 1 on 97% of pixels; on the 141-image sample, 70
-images have more than 1% such pixels, docs/paper/scripts/clipping_mean_vs_max.py).
-channel="max" takes B^ from the brightest of R, G and B instead, as LIME does
-(Guo, Li, Ling, IEEE TIP 26(2), 982-993, 2017, doi:10.1109/TIP.2016.2639450,
-Eq. 2; the text leading into Eq. 3 says this estimate "guarantees that the
-recovery will not be saturated"). Then B^ >= max_c I_c (initial_illumination
-keeps B^ at least the intensity) and B <= 1 (illumination clips it), so
-I_c * B^gamma / B^ <= B^gamma <= 1 for every channel and pixel: the relit image
-never exceeds 1, and the channels keep their ratios.
+ICSP (Hou et al., IEEE TCSVT 2024); equations are that paper's. channel="max"
+takes the initial illumination from the brightest channel, as LIME does.
+See NOTES.md.
 """
 import cv2
 import numpy as np
@@ -66,9 +20,8 @@ CHANNELS = {"mean": hsi_intensity, "max": lambda img: img.max(axis=2)}  # ICSP E
 
 
 def initial_illumination(img, patch=15, gf_radius=15, gf_eps=1e-3, channel="mean"):
-    """Eq. 7: the brightest intensity in a patch, smoothed by a guided filter
-    (guide: the intensity) so its gradient has no block edges. channel picks
-    the intensity: "mean" (HSI, as in ICSP) or "max" (as in LIME)."""
+    """Eq. 7: the brightest intensity in a patch, smoothed by a guided filter.
+    channel: "mean" (HSI, as in ICSP) or "max" (as in LIME)."""
     if channel not in CHANNELS:
         raise ValueError(f"unknown channel: {channel}")
     intensity = CHANNELS[channel](img)

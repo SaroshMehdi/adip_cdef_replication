@@ -1,11 +1,6 @@
 """Apply an output-position local contrast config to saved outputs, without rerunning the pipeline.
 
-With `local_contrast.at: output` the step is the last one, so applying it to the saved output of the
-config without it gives the same image up to 8-bit rounding. Checked against the pipeline with MLLE's step:
-ext_icsp_max06 + local contrast vs ext_icsp_max06_lcout, 12 random images, max difference 4/255 and fewer
-than 0.02% of pixels differing by more than 1/255.
-
-usage (from the project root): python docs/paper/scripts/post_local_contrast.py <config> <source method> <new method>
+Usage (from the project root): python docs/paper/scripts/post_local_contrast.py <config> <source method> <new method>
 e.g. cdef_paper/extensions/icsp_clahe.yaml ext_icsp_max06 ext_icsp_clahe
 """
 import os, sys

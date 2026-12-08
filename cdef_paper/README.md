@@ -9,6 +9,8 @@ It holds two settings files:
 - [`paper_only.yaml`](paper_only.yaml) takes every value from the CDEF paper, and implements the three methods it uses without settings (BIMEF, CBM and IDE) from their own papers. On a fixed 80-image sample it scores well below the paper: about 25% on CCF and 9% on FDUM and URanker.
 - [`config.yaml`](config.yaml), the default, starts from `paper_only.yaml` and changes a few settings to the authors' released code. It is the mix whose scores are closest to the paper's Tables I, II and IV.
 
+[NOTES.md](NOTES.md) explains each module: the method it implements, and the reasoning behind choices the papers leave open.
+
 ## Results
 
 All scores use the metric authors' own code, on every image of each dataset. The gap to the paper is in brackets.
@@ -157,6 +159,7 @@ Every choice is a value in [`paper_only.yaml`](paper_only.yaml), marked with its
 | `ide_code.py` | IDE as in the code shipped with CDEF |
 | `fusion.py` | Eqs. 7–14 |
 | `color_spaces.py`, `image_io.py` | Lab, YUV and YCbCr conversions, image files |
+| `NOTES.md` | How each stage works and why it is written the way it is |
 | `paper_only.yaml` | Every papers-only parameter and where it comes from |
 | `config.yaml` | The default: `paper_only.yaml` with the changes above |
 | `ablation/` | One config per row of Table IV |

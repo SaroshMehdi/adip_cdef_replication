@@ -1,9 +1,4 @@
-"""Score image folders with the official URanker and its pretrained weights.
-
-Each score is the same computation as ranker_demo.py in metrics/third_party, and
-is saved to results/scores/<method>_<dataset>/URanker.csv as soon as it is
-computed, so a stopped run resumes. When all images are done, a URanker column
-is added to results/scores/<method>_<dataset>.csv.
+"""Score image folders with the official URanker and its pretrained weights. Resumes if stopped.
 
 python -m metrics.score_uranker --methods cdef_paper
 """

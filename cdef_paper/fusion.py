@@ -1,20 +1,4 @@
-"""Multiscale exposure fusion (Eqs. 7-14 of the CDEF paper).
-
-Each input gets a per-pixel weight from four measures (contrast, saturation,
-saliency, exposure). The weights are normalised to sum to 1, and the inputs are
-blended level by level: Laplacian pyramids of the images, Gaussian pyramids of
-the weights.
-
-Everything is as printed (YUV, all exponents 1, eps = 0.1, Eq. 12's depth,
-Eq. 14 at every level) except three equations whose printed form contradicts
-the sentence next to them; those follow the sentence (see README.md):
-Eq. 7's kernel, Eq. 10's constants and Eq. 11's normalisation.
-
-The default config fuses in YCbCr as MATLAB defines it (the authors' code),
-with the same luma/chroma measures as YUV. RGB and Lab are the alternatives in
-the paper's ablation (Table IV). It gives no weight definitions for them, so
-RGB uses Mertens et al.'s and Lab (scaled by 1/100) uses the YUV ones.
-"""
+"""Multiscale exposure fusion (CDEF Eqs. 7-14). See NOTES.md for where it departs from the printed equations."""
 import math
 
 import cv2
@@ -22,12 +6,10 @@ import numpy as np
 
 from .color_spaces import FUSION_SPACES, LUMA
 
-# Eq. 7 prints [0 1 0; -1 4 -1; 0 -1 0]. Its entries sum to 2, so it is not the
-# Laplacian the text names; the sign of the top entry is taken as a misprint.
+# Eq. 7, with the sign of the top entry corrected (the printed kernel sums to 2).
 LAPLACIAN = np.array([[0, -1, 0], [-1, 4, -1], [0, -1, 0]], np.float32)
 
-# 5-tap binomial filter; along both axes it is the 5 x 5 Gaussian kernel of
-# Eq. 13 (the paper gives no values; this is the standard pyramid kernel).
+# Eq. 13's 5 x 5 Gaussian kernel, as the separable binomial filter.
 KERNEL_1D = np.array([1, 4, 6, 4, 1], np.float32) / 16.0
 
 
@@ -43,23 +25,14 @@ def saturation_weight(u, v):
 
 
 def saliency_weight(img, blur_sigma=None, blur_window=3):
-    """Eq. 9: Wsal = (Y - mean Y)^2 + (U - mean U)^2 + (V - mean V)^2.
-
-    blur_sigma (not in the paper) blurs the image first with a small Gaussian,
-    as the authors' code and Achanta et al. do.
-    """
+    """Eq. 9: Wsal = (Y - mean Y)^2 + (U - mean U)^2 + (V - mean V)^2, optionally after a small blur."""
     if blur_sigma:
         img = cv2.GaussianBlur(img, (blur_window, blur_window), blur_sigma, borderType=cv2.BORDER_REFLECT)
     return ((img - img.mean(axis=(0, 1))) ** 2).sum(axis=2)
 
 
 def exposure_weight(y, phi=0.5, sigma=0.2):
-    """Eq. 10: We = exp(-(Y - phi)^2 / (2 sigma^2)).
-
-    The paper prints phi = 2, sigma = 0.5 but says "a well-exposed pixel tends
-    to have a value of 0.5" and cites Mertens et al. [34], whose values are
-    phi = 0.5, sigma = 0.2. Those are used.
-    """
+    """Eq. 10: We = exp(-(Y - phi)^2 / (2 sigma^2)), with Mertens et al.'s phi = 0.5, sigma = 0.2."""
     return np.exp(-((y - phi) ** 2) / (2.0 * sigma * sigma))
 
 
@@ -67,10 +40,7 @@ def combined_weight(img, space="yuv", phi=0.5, sigma=0.2, exponents=(1.0, 1.0, 1
                     saliency_blur=None):
     """The product inside Eq. 11: Wc^wc * Ws^ws * Wsal^wsal * We^we.
 
-    value_range is the scale the measures are taken on: 1 for images in
-    [0, 1], 255 for 8-bit values (the range Eq. 6 maps to). It matters because
-    Eq. 8 adds 1 and Eq. 11 adds eps = 0.1 to these measures. The exposure
-    weight always uses Y in [0, 1], where "well exposed" is 0.5.
+    value_range: the scale of the measures (1 or 255); the exposure weight always uses Y in [0, 1].
     """
     unit, img = img, img * value_range
     if space == "rgb":  # Mertens et al.'s measures
@@ -87,19 +57,13 @@ def combined_weight(img, space="yuv", phi=0.5, sigma=0.2, exponents=(1.0, 1.0, 1
 
 
 def normalize_weights(weights, eps=0.1):
-    """Eq. 11: (W_k + eps) / sum_j (W_j + eps).
-
-    As printed, the divisor is (sum_j W_j + eps), which does not sum to 1 over
-    the inputs; the text says the weights are normalised "to ensure the final
-    weight in fusion is 1", so eps is added to every term of the sum.
-    """
+    """Eq. 11 as the text describes it: (W_k + eps) / sum_j (W_j + eps)."""
     stack = np.stack(weights, axis=0) + eps
     return list(stack / stack.sum(axis=0))
 
 
 def brightness_weights(weights, inputs, space):
-    """Not in the paper: scale each input's weight map by its brightness
-    mean(Y)^2 and normalise again (Wang et al. [33], in the authors' code)."""
+    """Not in the paper: scale each weight map by mean(Y)^2 and normalise again (Wang et al. [33])."""
     means = [float((img @ LUMA if space == "rgb" else img[..., 0]).mean()) for img in inputs]
     scaled = [w * m * m for w, m in zip(weights, means)]
     total = sum(scaled)
